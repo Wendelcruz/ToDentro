@@ -1,0 +1,189 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Event;
+use App\Models\Order;
+use App\Models\TicketType;
+use App\Models\User;
+use App\Notifications\OrderConfirmed;
+use App\Payments\PaymentGateway;
+use App\Support\Br;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+use Throwable;
+
+class OrderService
+{
+    public function __construct(private PaymentGateway $gateway) {}
+
+    /* ---------- taxa ---------- */
+
+    public static function platformFee(int $priceCents): int
+    {
+        if ($priceCents <= 0) {
+            return 0;
+        }
+        $fee = (int) round($priceCents * config('todentro.fee.percent') / 100);
+
+        return max($fee, (int) config('todentro.fee.min_cents'));
+    }
+
+    /** @return array{price:int, fee:int, total:int, producer:int} */
+    public static function amounts(int $priceCents, string $feePayer): array
+    {
+        $fee = self::platformFee($priceCents);
+        if ($feePayer === 'producer') {
+            return ['price' => $priceCents, 'fee' => $fee, 'total' => $priceCents, 'producer' => max(0, $priceCents - $fee)];
+        }
+
+        return ['price' => $priceCents, 'fee' => $fee, 'total' => $priceCents + $fee, 'producer' => $priceCents];
+    }
+
+    /* ---------- estoque ---------- */
+
+    public static function taken(TicketType $type): int
+    {
+        $cutoff = now()->subMinutes((int) config('todentro.reserve_minutes'));
+
+        return Order::where('ticket_type_id', $type->id)
+            ->where(fn ($q) => $q->where('status', 'paid')
+                ->orWhere(fn ($q) => $q->where('status', 'pending')->where('created_at', '>', $cutoff)))
+            ->count();
+    }
+
+    public static function available(TicketType $type): int
+    {
+        return max(0, $type->quantity - self::taken($type));
+    }
+
+    /* ---------- pedidos ---------- */
+
+    public function create(User $buyer, Event $event, TicketType $type, ?string $partnerName = null, ?string $partnerCpf = null): Order
+    {
+        $amounts = self::amounts($type->price_cents, $event->fee_payer);
+
+        $order = DB::transaction(function () use ($buyer, $event, $type, $partnerName, $partnerCpf, $amounts) {
+            // trava a linha do tipo de ingresso para evitar venda acima do estoque
+            $locked = TicketType::whereKey($type->id)->lockForUpdate()->firstOrFail();
+            if (self::available($locked) < 1) {
+                throw new RuntimeException('Este ingresso acabou de esgotar.');
+            }
+
+            return Order::create([
+                'user_id' => $buyer->id,
+                'event_id' => $event->id,
+                'ticket_type_id' => $type->id,
+                'status' => 'pending',
+                'price_cents' => $amounts['price'],
+                'fee_cents' => $amounts['fee'],
+                'total_cents' => $amounts['total'],
+                'producer_cents' => $amounts['producer'],
+                'partner_name' => $partnerName,
+                'partner_cpf' => $partnerCpf,
+                'gateway' => $this->gateway->name(),
+            ]);
+        });
+
+        if ($order->total_cents === 0) {
+            $this->markPaid($order);
+
+            return $order->refresh();
+        }
+
+        try {
+            $charge = $this->gateway->createCharge($order);
+        } catch (Throwable $e) {
+            $order->update(['status' => 'cancelled']);
+            throw $e;
+        }
+        $order->update([
+            'gateway_ref' => $charge['ref'],
+            'pay_url' => $charge['pay_url'],
+            'split' => $charge['split'],
+        ]);
+
+        return $order;
+    }
+
+    /** Confirma o pagamento e emite os ingressos (idempotente). */
+    public function markPaid(Order $order): void
+    {
+        $issued = DB::transaction(function () use ($order) {
+            $o = Order::whereKey($order->id)->lockForUpdate()->first();
+            if (! $o || in_array($o->status, ['paid', 'refunded'], true)) {
+                return false;
+            }
+            $o->update(['status' => 'paid', 'paid_at' => now()]);
+
+            $type = $o->ticketType;
+            $buyer = $o->user;
+            $holders = [[$buyer->name, $buyer->cpf]];
+            if ($type->kind === 'casal') {
+                $holders[] = [$o->partner_name ?: 'Acompanhante', $o->partner_cpf];
+            }
+            foreach ($holders as [$name, $cpf]) {
+                $o->tickets()->create([
+                    'event_id' => $o->event_id,
+                    'kind' => $type->kind,
+                    'label' => mb_substr($type->label(), 0, 80),
+                    'color' => $type->displayColor(),
+                    'holder_name' => $name,
+                    'holder_cpf' => $cpf,
+                    'code' => 'TD'.Br::randomCode(14),
+                    'status' => 'valid',
+                ]);
+            }
+
+            return true;
+        });
+
+        if ($issued) {
+            $order->refresh();
+            $order->user->notify(new OrderConfirmed($order));
+        }
+    }
+
+    public function markRefunded(Order $order): void
+    {
+        DB::transaction(function () use ($order) {
+            $o = Order::whereKey($order->id)->lockForUpdate()->first();
+            if (! $o || $o->status === 'refunded') {
+                return;
+            }
+            $o->update(['status' => 'refunded', 'refunded_at' => now()]);
+            $o->tickets()->update(['status' => 'cancelled']);
+        });
+    }
+
+    /** Direito de arrependimento: até X dias após a compra e antes do início do evento. */
+    public function refundable(Order $order): bool
+    {
+        if ($order->status !== 'paid' || ! $order->paid_at) {
+            return false;
+        }
+        if ($order->event->starts_at->isPast()) {
+            return false;
+        }
+        if ($order->tickets()->whereNotNull('checked_in_at')->exists()) {
+            return false;
+        }
+
+        return now()->lte($order->paid_at->copy()->addDays((int) config('todentro.refund_days')));
+    }
+
+    public function refund(Order $order): void
+    {
+        if ($order->gateway_ref && $order->total_cents > 0) {
+            $this->gateway->refund($order);
+        }
+        $this->markRefunded($order);
+    }
+
+    public function cancelPending(Order $order): void
+    {
+        if ($order->status === 'pending') {
+            $order->update(['status' => 'cancelled']);
+        }
+    }
+}

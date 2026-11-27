@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Order extends Model
+{
+    protected $fillable = [
+        'user_id', 'event_id', 'ticket_type_id', 'status', 'price_cents', 'fee_cents',
+        'total_cents', 'producer_cents', 'partner_name', 'partner_cpf', 'gateway',
+        'gateway_ref', 'pay_url', 'split', 'paid_at', 'refunded_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'price_cents' => 'integer',
+            'fee_cents' => 'integer',
+            'total_cents' => 'integer',
+            'producer_cents' => 'integer',
+            'split' => 'boolean',
+            'paid_at' => 'datetime',
+            'refunded_at' => 'datetime',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class);
+    }
+
+    public function ticketType(): BelongsTo
+    {
+        return $this->belongsTo(TicketType::class);
+    }
+
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class);
+    }
+}

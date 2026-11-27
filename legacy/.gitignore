@@ -1,0 +1,8 @@
+config.php
+storage/*.sqlite
+storage/installed.lock
+storage/logs/*
+!storage/logs/.gitkeep
+uploads/*
+!uploads/.gitkeep
+!uploads/.htaccess

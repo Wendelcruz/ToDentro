@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class Event extends Model
+{
+    /** @use \Illuminate\Database\Eloquent\Factories\HasFactory<\Database\Factories\EventFactory> */
+    use \Illuminate\Database\Eloquent\Factories\HasFactory;
+
+    protected $fillable = [
+        'producer_id', 'title', 'slug', 'description', 'city_id', 'region_id', 'neighborhood',
+        'address', 'address_hidden', 'links', 'starts_at', 'ends_at', 'cover', 'fee_payer',
+        'adult', 'min_age', 'status',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'starts_at' => 'datetime',
+            'ends_at' => 'datetime',
+            'address_hidden' => 'boolean',
+            'adult' => 'boolean',
+            'min_age' => 'integer',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Event $e) {
+            if ($e->isDirty('title') || ! $e->slug) {
+                $e->slug = Str::slug($e->title) ?: 'evento';
+            }
+        });
+    }
+
+    public function scopePublished(Builder $q): Builder
+    {
+        return $q->where('status', 'published');
+    }
+
+    public function scopeArea(Builder $q, bool $adult): Builder
+    {
+        return $q->where('adult', $adult);
+    }
+
+    public function producer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'producer_id');
+    }
+
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(City::class);
+    }
+
+    public function region(): BelongsTo
+    {
+        return $this->belongsTo(Region::class);
+    }
+
+    public function photos(): HasMany
+    {
+        return $this->hasMany(EventPhoto::class)->orderBy('id');
+    }
+
+    public function ticketTypes(): HasMany
+    {
+        return $this->hasMany(TicketType::class)->orderBy('sort')->orderBy('id');
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class);
+    }
+
+    public function announcements(): HasMany
+    {
+        return $this->hasMany(Announcement::class)->latest('id');
+    }
+
+    public function payouts(): HasMany
+    {
+        return $this->hasMany(Payout::class)->latest('id');
+    }
+
+    public function isOwnedBy(?User $u): bool
+    {
+        return $u !== null && ($u->id === $this->producer_id || $u->isAdmin());
+    }
+
+    /** Ref usada nas URLs: "12-nome-do-evento" */
+    public function ref(): string
+    {
+        return $this->id.'-'.$this->slug;
+    }
+
+    public function publicUrl(): string
+    {
+        return $this->adult
+            ? route('adult.event', $this->ref())
+            : route('events.show', $this->ref());
+    }
+
+    public function coverUrl(): string
+    {
+        return $this->cover ? Storage::disk('public')->url($this->cover) : asset('img/cover-default.svg');
+    }
+
+    /** @return list<string> */
+    public function linkList(): array
+    {
+        return array_values(array_filter(explode("\n", (string) $this->links)));
+    }
+
+    public function minPrice(): ?int
+    {
+        $v = $this->ticketTypes()->where('active', true)->min('price_cents');
+
+        return $v === null ? null : (int) $v;
+    }
+}
