@@ -1,0 +1,24 @@
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Força HTTPS (deixe comentado até o SSL estar ativo na Hostinger)
+    # RewriteCond %{HTTPS} off
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Bloqueia pastas internas e arquivos sensíveis
+    RewriteRule ^(app|views|storage)(/|$) - [F,L]
+    RewriteRule ^(config\.php|config\.example\.php|LEIA-ME\.md)$ - [F,L]
+
+    # Arquivos reais (assets, uploads) são servidos direto
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^ - [L]
+
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+<FilesMatch "\.(sqlite|log|md)$">
+    Require all denied
+</FilesMatch>
