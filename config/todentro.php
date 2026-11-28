@@ -3,6 +3,8 @@
 return [
     // Pré-lançamento: mostra só a página "em breve" e desliga login/cadastro públicos
     'prelaunch' => (bool) env('TODENTRO_PRELAUNCH', false),
+    // Link secreto para ver o site durante o pré-lançamento: /previa/{token} (vazio = desligado)
+    'preview_token' => (string) env('TODENTRO_PREVIEW_TOKEN', ''),
 
     // Taxa da plataforma por ingresso
     'fee' => [

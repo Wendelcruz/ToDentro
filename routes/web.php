@@ -16,11 +16,15 @@ Route::post('webhook/asaas', AsaasWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('webhook.asaas');
 
-if (config('todentro.prelaunch')) {
-    Route::get('/', fn () => Inertia::render('ComingSoon'))->name('home');
+// Pré-lançamento: o site inteiro fica atrás do middleware Prelaunch; quem abre
+// o link secreto /previa/{token} navega normalmente nesta sessão.
+Route::get('previa/{token}', function (string $token) {
+    $expected = (string) config('todentro.preview_token');
+    abort_unless($expected !== '' && hash_equals($expected, $token), 404);
+    session(['preview' => true]);
 
-    return;
-}
+    return redirect('/');
+})->middleware('throttle:10,1')->name('preview');
 
 /* ---------- público ---------- */
 
