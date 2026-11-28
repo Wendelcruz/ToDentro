@@ -96,6 +96,20 @@ class AdultAreaTest extends TestCase
         $this->actingAs($ev->producer)->get(route('adult.event', $ev->ref()))->assertOk();
     }
 
+    public function test_adult_event_address_only_after_purchase(): void
+    {
+        Notification::fake();
+        $u = User::factory()->adult()->create();
+        $ev = Event::factory()->adult()->create(['address' => 'Rua Discreta, 7']);
+        $type = TicketType::factory()->kind('solteiro')->create(['event_id' => $ev->id, 'price_cents' => 0]);
+        $this->actingAs($u)->withSession(['adult_until' => time() + 600]);
+
+        $this->get(route('adult.event', $ev->ref()))->assertInertia(fn (Assert $p) => $p->where('event.address', null));
+
+        $this->post(route('orders.store', $ev), ['ticket_type_id' => $type->id]);
+        $this->get(route('adult.event', $ev->ref()))->assertInertia(fn (Assert $p) => $p->where('event.address', 'Rua Discreta, 7'));
+    }
+
     public function test_adult_tickets_are_hidden_until_pin(): void
     {
         Notification::fake();

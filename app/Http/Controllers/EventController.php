@@ -46,7 +46,8 @@ class EventController extends Controller
         }
         $isOwner = $ev->isOwnedBy($u);
         $hasTicket = $u && $ev->orders()->where('user_id', $u->id)->where('status', 'paid')->exists();
-        $showAddress = ! $ev->address_hidden || $hasTicket || $isOwner;
+        // área geral: endereço sempre visível; área +18: só depois da compra (ou para o dono)
+        $showAddress = ! $ev->adult || $hasTicket || $isOwner;
         $place = $ev->neighborhood ?: EventPresenter::shortRegion($ev->region?->name);
 
         $types = $ev->ticketTypes()->where('active', true)->orderBy('price_cents')->get()

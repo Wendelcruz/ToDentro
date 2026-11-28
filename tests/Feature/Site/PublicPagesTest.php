@@ -41,14 +41,14 @@ class PublicPagesTest extends TestCase
         $this->get('/?quando=fds')->assertInertia(fn (Assert $p) => $p->has('events', 1)->where('events.0.title', 'No fds'));
     }
 
-    public function test_event_page_hides_exact_address_until_purchase(): void
+    public function test_general_event_shows_address_before_purchase(): void
     {
-        $ev = Event::factory()->create(['address' => 'Rua Secreta, 42', 'address_hidden' => true]);
+        $ev = Event::factory()->create(['address' => 'Rua Aberta, 10', 'address_hidden' => true]);
         TicketType::factory()->create(['event_id' => $ev->id]);
 
         $this->get(route('events.show', $ev->ref()))->assertOk()->assertInertia(fn (Assert $p) => $p
             ->component('events/Show')
-            ->where('event.address', null)
+            ->where('event.address', 'Rua Aberta, 10')
             ->where('canBuy', true)
             ->has('types', 1)
             ->where('types.0.total', 5500)); // 50,00 + taxa de 10%
