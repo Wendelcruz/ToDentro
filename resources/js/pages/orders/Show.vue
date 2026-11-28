@@ -114,13 +114,17 @@ function cancel() {
                 </Link>
             </section>
 
-            <div v-if="order.status === 'pending' || refundable" class="border-t pt-6">
-                <button class="text-sm text-destructive hover:underline disabled:opacity-50" :disabled="cancelForm.processing" @click="cancel">
+            <div v-if="order.status === 'pending' || refundable" class="space-y-2 rounded-xl border border-destructive/30 p-5">
+                <p v-if="refundable" class="text-sm text-muted-foreground">
+                    Você pode desistir em até {{ refundDays }} dias após a compra, antes do evento, com reembolso integral (incluindo a taxa).
+                </p>
+                <button
+                    class="w-full rounded-lg border border-destructive/50 py-2.5 text-sm font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50 sm:w-auto sm:px-5"
+                    :disabled="cancelForm.processing"
+                    @click="cancel"
+                >
                     {{ order.status === 'pending' ? 'Cancelar pedido' : 'Desistir da compra e pedir reembolso' }}
                 </button>
-                <p v-if="refundable" class="mt-1 text-xs text-muted-foreground">
-                    Você pode desistir em até {{ refundDays }} dias após a compra, antes do evento, com reembolso integral.
-                </p>
             </div>
             <p v-else-if="order.status === 'paid'" class="border-t pt-6 text-sm text-muted-foreground">
                 Precisa de ajuda com este pedido? <Link :href="route('support.index')" class="text-primary hover:underline">Fale com o suporte</Link>.

@@ -63,6 +63,9 @@ onMounted(async () => {
             <p class="mt-4 text-center text-xs text-muted-foreground">
                 Apresente este QR Code na entrada. Aumente o brilho da tela para facilitar a leitura.
             </p>
+            <Link :href="route('orders.show', ticket.order_id)" class="mt-3 block text-center text-sm text-muted-foreground hover:text-foreground">
+                Ver pedido · desistir da compra
+            </Link>
         </div>
     </div>
 </template>

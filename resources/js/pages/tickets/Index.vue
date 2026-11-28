@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import SiteLayout from '@/layouts/SiteLayout.vue';
 import { dateTime, eventDate } from '@/lib/format';
-import { Head, Link } from '@inertiajs/vue3';
-import { Lock, QrCode } from 'lucide-vue-next';
-import { computed } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import { Lock, QrCode, Undo2 } from 'lucide-vue-next';
+import { computed, ref } from 'vue';
 
 interface OrderItem {
     id: number;
     status: 'paid' | 'pending' | 'refunded';
     pay_url: string | null;
+    refundable: boolean;
+    refund_until: string | null;
     event: { title: string; url: string; cover: string; starts_at: string; past: boolean; adult: boolean };
     type: { label: string; color: string };
     tickets: { code: string; holder_name: string; status: string; checked_in: boolean }[];
@@ -22,6 +24,13 @@ const props = defineProps<{
 
 const upcoming = computed(() => props.orders.filter((o) => !o.event.past));
 const past = computed(() => props.orders.filter((o) => o.event.past));
+
+const cancelling = ref<number | null>(null);
+function refund(o: OrderItem) {
+    if (!confirm(`Desistir da compra de "${o.event.title}"? O valor total, incluindo a taxa, será devolvido e os ingressos deixam de valer.`)) return;
+    cancelling.value = o.id;
+    router.post(route('orders.cancel', o.id), {}, { preserveScroll: true, onFinish: () => (cancelling.value = null) });
+}
 </script>
 
 <template>
@@ -104,6 +113,18 @@ const past = computed(() => props.orders.filter((o) => o.event.past));
                                 <Link :href="route('orders.show', o.id)" class="self-center px-2 text-sm text-muted-foreground hover:underline"
                                     >Pedido</Link
                                 >
+                            </div>
+                            <div v-if="o.status === 'paid' && o.refundable" class="flex flex-wrap items-center gap-3 border-t pt-3">
+                                <button
+                                    class="flex items-center gap-1.5 rounded-lg border border-destructive/50 px-3 py-1.5 text-sm text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                                    :disabled="cancelling === o.id"
+                                    @click="refund(o)"
+                                >
+                                    <Undo2 class="h-4 w-4" /> Desistir da compra
+                                </button>
+                                <span v-if="o.refund_until" class="text-xs text-muted-foreground">
+                                    Reembolso integral até {{ dateTime(o.refund_until).slice(0, 10) }}
+                                </span>
                             </div>
                         </div>
                     </article>

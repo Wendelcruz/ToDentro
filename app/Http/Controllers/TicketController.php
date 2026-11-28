@@ -6,6 +6,7 @@ use App\Models\Announcement;
 use App\Models\Order;
 use App\Models\Ticket;
 use App\Services\AdultArea;
+use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,6 +14,8 @@ use Inertia\Response;
 
 class TicketController extends Controller
 {
+    public function __construct(private OrderService $orders) {}
+
     public function index(Request $request): Response
     {
         $u = $request->user();
@@ -45,6 +48,8 @@ class TicketController extends Controller
                 'id' => $o->id,
                 'status' => $o->status,
                 'pay_url' => $o->status === 'pending' ? $o->pay_url : null,
+                'refundable' => $this->orders->refundable($o),
+                'refund_until' => $o->paid_at?->copy()->addDays((int) config('todentro.refund_days'))->toIso8601String(),
                 'event' => [
                     'title' => $o->event->title,
                     'url' => $o->event->publicUrl(),

@@ -44,7 +44,7 @@ class PurchaseTest extends TestCase
 
         $this->get(route('orders.show', $order))->assertOk()->assertInertia(fn (Assert $p) => $p
             ->where('order.status', 'paid')->has('order.tickets', 1)->where('refundable', true));
-        $this->get(route('tickets.index'))->assertInertia(fn (Assert $p) => $p->has('orders', 1));
+        $this->get(route('tickets.index'))->assertInertia(fn (Assert $p) => $p->has('orders', 1)->where('orders.0.refundable', true));
         $this->get(route('tickets.show', $ticket->code))->assertOk()
             ->assertInertia(fn (Assert $p) => $p->where('ticket.holder_name', $buyer->name));
 
