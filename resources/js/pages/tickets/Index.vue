@@ -2,7 +2,7 @@
 import SiteLayout from '@/layouts/SiteLayout.vue';
 import { dateTime, eventDate } from '@/lib/format';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { Lock, QrCode, Undo2 } from 'lucide-vue-next';
+import { Lock, MessageCircle, QrCode, Undo2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface OrderItem {
@@ -11,7 +11,7 @@ interface OrderItem {
     pay_url: string | null;
     refundable: boolean;
     refund_until: string | null;
-    event: { title: string; url: string; cover: string; starts_at: string; past: boolean; adult: boolean };
+    event: { title: string; url: string; cover: string; starts_at: string; past: boolean; adult: boolean; group_url: string | null };
     type: { label: string; color: string };
     tickets: { code: string; holder_name: string; status: string; checked_in: boolean }[];
 }
@@ -98,7 +98,16 @@ function refund(o: OrderItem) {
                             <div v-else-if="o.status === 'refunded'" class="text-sm text-muted-foreground">
                                 Reembolsado · <Link :href="route('orders.show', o.id)" class="hover:underline">ver pedido</Link>
                             </div>
-                            <div v-else class="flex flex-wrap gap-2">
+                            <a
+                                v-if="o.event.group_url && !o.event.past"
+                                :href="o.event.group_url"
+                                target="_blank"
+                                rel="noopener"
+                                class="inline-flex items-center gap-1.5 text-sm text-ok hover:underline"
+                            >
+                                <MessageCircle class="h-4 w-4" /> Grupo do WhatsApp
+                            </a>
+                            <div v-if="o.status === 'paid'" class="flex flex-wrap gap-2">
                                 <Link
                                     v-for="t in o.tickets"
                                     :key="t.code"

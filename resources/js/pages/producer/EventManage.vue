@@ -51,6 +51,7 @@ const props = defineProps<{
         checked_in_at: string | null;
         email: string;
         phone: string | null;
+        crs: string | null;
     }[];
     photos: { id: number; url: string }[];
     announcements: { id: number; body: string; created_at: string }[];
@@ -130,7 +131,9 @@ function toggleType(id: number) {
 const search = ref('');
 const filtered = computed(() => {
     const q = search.value.trim().toLowerCase();
-    return q ? props.participants.filter((p) => p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q)) : props.participants;
+    return q
+        ? props.participants.filter((p) => p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q) || (p.crs ?? '').includes(q))
+        : props.participants;
 });
 const whatsapp = (phone: string | null) => (phone ? `https://wa.me/55${phone.replace(/\D/g, '')}` : null);
 
@@ -409,7 +412,11 @@ const input = 'mt-1 h-10 w-full rounded-md border bg-background px-3';
         <!-- PARTICIPANTES -->
         <section v-if="tab === 'participantes'" class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <input v-model="search" placeholder="Buscar por nome ou e-mail" class="h-10 w-full max-w-sm rounded-md border bg-background px-3" />
+                <input
+                    v-model="search"
+                    placeholder="Buscar por nome, e-mail ou CRS"
+                    class="h-10 w-full max-w-sm rounded-md border bg-background px-3"
+                />
                 <a
                     :href="route('producer.events.csv', event.id)"
                     class="flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm hover:bg-accent"
@@ -428,7 +435,9 @@ const input = 'mt-1 h-10 w-full rounded-md border bg-background px-3';
                     <i class="h-3 w-3 rounded-full" :style="{ background: p.color }" />
                     <div class="min-w-0 flex-1">
                         <p class="font-medium">{{ p.name }}</p>
-                        <p class="truncate text-sm text-muted-foreground">{{ p.label }} · {{ p.email }}</p>
+                        <p class="truncate text-sm text-muted-foreground">
+                            {{ p.label }}<template v-if="p.crs"> · CRS {{ p.crs }}</template> · {{ p.email }}
+                        </p>
                     </div>
                     <a v-if="whatsapp(p.phone)" :href="whatsapp(p.phone)!" target="_blank" rel="noopener" class="text-sm text-ok hover:underline"
                         >WhatsApp</a

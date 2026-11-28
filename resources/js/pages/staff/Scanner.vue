@@ -13,6 +13,7 @@ interface TicketInfo {
     color: string;
     inside: boolean;
     checked_in_at: string | null;
+    crs: string | null;
 }
 interface ScanResult {
     result: 'ok' | 'warning' | 'error';
@@ -186,7 +187,8 @@ const bg = { ok: 'bg-ok', warning: 'bg-warn', error: 'bg-destructive' };
                         <div class="min-w-0 flex-1">
                             <p class="truncate font-medium">{{ t.name }}</p>
                             <p class="text-xs text-muted-foreground">
-                                {{ t.label }}<template v-if="t.cpf"> · CPF {{ t.cpf }}</template>
+                                {{ t.label }}<template v-if="t.cpf"> · CPF {{ t.cpf }}</template
+                                ><template v-if="t.crs"> · CRS {{ t.crs }}</template>
                             </p>
                         </div>
                         <span v-if="t.inside" class="text-xs text-warn">entrou {{ t.checked_in_at }}</span>
@@ -216,6 +218,7 @@ const bg = { ok: 'bg-ok', warning: 'bg-warn', error: 'bg-destructive' };
             <template v-if="result.ticket">
                 <p class="text-2xl font-semibold text-black">{{ result.ticket.name }}</p>
                 <p v-if="result.ticket.cpf" class="text-lg text-black/70">CPF {{ result.ticket.cpf }}</p>
+                <p v-if="result.ticket.crs" class="text-lg font-semibold text-black/80">CRS {{ result.ticket.crs }}</p>
             </template>
             <p class="mt-6 text-sm text-black/60">Toque para continuar</p>
         </div>

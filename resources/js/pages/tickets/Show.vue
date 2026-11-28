@@ -8,6 +8,7 @@ import { onMounted, ref } from 'vue';
 const props = defineProps<{
     ticket: { code: string; label: string; color: string; holder_name: string; status: string; checked_in_at: string | null; order_id: number };
     event: { title: string; starts_at: string; address: string; city: string; adult: boolean };
+    wallet: { apple: boolean; google: boolean };
 }>();
 
 const svg = ref('');
@@ -59,6 +60,22 @@ onMounted(async () => {
                         <p class="font-medium">{{ ticket.holder_name }}</p>
                     </div>
                 </div>
+            </div>
+            <div v-if="wallet.apple || wallet.google" class="mt-4 grid gap-2" :class="wallet.apple && wallet.google ? 'grid-cols-2' : ''">
+                <a
+                    v-if="wallet.apple"
+                    :href="route('tickets.apple', ticket.code)"
+                    class="rounded-lg bg-black py-3 text-center text-sm font-medium text-white ring-1 ring-white/20"
+                >
+                    Adicionar à Apple Wallet
+                </a>
+                <a
+                    v-if="wallet.google"
+                    :href="route('tickets.google', ticket.code)"
+                    class="rounded-lg bg-black py-3 text-center text-sm font-medium text-white ring-1 ring-white/20"
+                >
+                    Salvar no Google Wallet
+                </a>
             </div>
             <p class="mt-4 text-center text-xs text-muted-foreground">
                 Apresente este QR Code na entrada. Aumente o brilho da tela para facilitar a leitura.

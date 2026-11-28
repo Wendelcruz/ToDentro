@@ -89,6 +89,10 @@ class EventController extends Controller
                     ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($ev->address.', '.$ev->city->name)
                     : null,
                 'url' => $ev->publicUrl(),
+                'crs_mode' => $ev->crsMode(),
+                // o link do grupo só vai para quem comprou (ou para o dono)
+                'has_group' => (bool) $ev->whatsapp_group_url,
+                'group_url' => $hasTicket || $isOwner ? $ev->whatsapp_group_url : null,
             ],
             'types' => $types,
             'canBuy' => $ev->status === 'published' && $ev->ends_at->isFuture(),

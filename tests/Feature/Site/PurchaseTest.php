@@ -122,6 +122,7 @@ class PurchaseTest extends TestCase
 
         $this->post(route('orders.store', $ev), [
             'ticket_type_id' => $type->id,
+            'holder_name' => 'Maria Comprador',
             'partner_name' => 'João Pereira',
             'partner_cpf' => UserFactory::cpf(),
             'partner_adult' => true,

@@ -121,7 +121,7 @@ class EventController extends ProducerController
             ->where('orders.status', 'paid')
             ->orderBy('tickets.holder_name')
             ->limit(5000)
-            ->get(['tickets.id', 'tickets.holder_name', 'tickets.label', 'tickets.color', 'tickets.code', 'tickets.checked_in_at', 'tickets.status', 'users.email', 'users.phone']);
+            ->get(['tickets.id', 'tickets.holder_name', 'tickets.label', 'tickets.color', 'tickets.code', 'tickets.checked_in_at', 'tickets.status', 'users.email', 'users.phone', 'orders.crs']);
 
         $byKind = $tickets->where('status', 'valid')->groupBy('label')->map(fn ($g, $label) => [
             'label' => $label,
@@ -159,6 +159,7 @@ class EventController extends ProducerController
                 'checked_in_at' => $t->checked_in_at?->toIso8601String(),
                 'email' => $t->email,
                 'phone' => $t->phone,
+                'crs' => $t->crs,
             ]),
             'photos' => $event->photos->map(fn ($p) => ['id' => $p->id, 'url' => $p->url]),
             'announcements' => $event->announcements()->get(['id', 'body', 'created_at']),
@@ -225,16 +226,16 @@ class EventController extends ProducerController
             ->where('tickets.event_id', $event->id)
             ->where('orders.status', 'paid')
             ->orderBy('tickets.holder_name')
-            ->get(['tickets.holder_name', 'tickets.holder_cpf', 'tickets.label', 'tickets.code', 'tickets.checked_in_at', 'users.email', 'users.phone']);
+            ->get(['tickets.holder_name', 'tickets.holder_cpf', 'tickets.label', 'tickets.code', 'tickets.checked_in_at', 'users.email', 'users.phone', 'orders.crs']);
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // Excel reconhece o UTF-8
-            fputcsv($out, ['Nome', 'CPF', 'Tipo', 'Código', 'Entrada', 'E-mail', 'Celular'], ';');
+            fputcsv($out, ['Nome', 'CPF', 'Tipo', 'Código', 'Entrada', 'E-mail', 'Celular', 'CRS'], ';');
             foreach ($rows as $r) {
                 fputcsv($out, [
                     $r->holder_name, Br::formatCpf($r->holder_cpf), $r->label, $r->code,
-                    $r->checked_in_at ? date('d/m/Y H:i', strtotime($r->checked_in_at)) : '', $r->email, $r->phone,
+                    $r->checked_in_at ? date('d/m/Y H:i', strtotime($r->checked_in_at)) : '', $r->email, $r->phone, $r->crs,
                 ], ';');
             }
             fclose($out);
@@ -259,6 +260,8 @@ class EventController extends ProducerController
                 'fee_payer' => $event->fee_payer,
                 'adult' => $event->adult,
                 'min_age' => $event->min_age,
+                'whatsapp_group_url' => $event->whatsapp_group_url,
+                'crs_mode' => $event->crs_mode,
                 'cover' => $event->coverUrl(),
                 'adult_locked' => $event->ticketTypes()->exists(),
             ] : null,
@@ -285,9 +288,13 @@ class EventController extends ProducerController
             'min_age' => ['required', 'integer', Rule::in(array_keys(Catalog::AGE_RATINGS))],
             'adult' => ['boolean'],
             'cover' => ['nullable', 'image', 'max:8192'],
+            // só links de convite do WhatsApp
+            'whatsapp_group_url' => ['nullable', 'string', 'max:255', 'regex:#^https://chat\.whatsapp\.com/[A-Za-z0-9]+/?(\?\S*)?$#'],
+            'crs_mode' => ['nullable', Rule::in(['off', 'optional', 'required'])],
         ], [
             'ends_at.after' => 'O término precisa ser depois do início.',
             'city_id.exists' => 'Escolha uma cidade liberada.',
+            'whatsapp_group_url.regex' => 'Cole o link de convite do grupo (começa com https://chat.whatsapp.com/).',
         ], [
             'title' => 'nome do evento', 'address' => 'endereço', 'starts_at' => 'início', 'ends_at' => 'término',
         ]);
@@ -310,6 +317,8 @@ class EventController extends ProducerController
             'ends_at' => $request->date('ends_at'),
             'fee_payer' => $data['fee_payer'],
             'min_age' => (int) $data['min_age'],
+            'whatsapp_group_url' => trim((string) ($data['whatsapp_group_url'] ?? '')) ?: null,
+            'crs_mode' => $data['crs_mode'] ?? 'off',
         ];
     }
 

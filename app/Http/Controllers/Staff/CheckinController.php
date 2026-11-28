@@ -59,7 +59,7 @@ class CheckinController extends Controller
         if (preg_match('#/ingresso/([A-Z0-9]+)#i', $code, $m)) {
             $code = strtoupper($m[1]);
         }
-        $t = $code !== '' ? Ticket::with('order:id,status')->where('code', $code)->first() : null;
+        $t = $code !== '' ? Ticket::with('order:id,status,crs')->where('code', $code)->first() : null;
 
         $reply = fn (string $result, string $message, ?Ticket $t = null) => response()->json([
             'result' => $result,
@@ -100,7 +100,7 @@ class CheckinController extends Controller
         }
         $digits = Br::digits($term);
 
-        $rows = Ticket::with('order:id,status')
+        $rows = Ticket::with('order:id,status,crs')
             ->where('event_id', $event->id)
             ->where('status', 'valid')
             ->whereHas('order', fn ($q) => $q->where('status', 'paid'))
@@ -133,6 +133,7 @@ class CheckinController extends Controller
             'color' => $t->color,
             'inside' => (bool) $t->checked_in_at,
             'checked_in_at' => $t->checked_in_at?->format('H:i'),
+            'crs' => $t->order?->crs,
         ];
     }
 

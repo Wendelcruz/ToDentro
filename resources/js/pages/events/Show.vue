@@ -5,7 +5,7 @@ import SiteLayout from '@/layouts/SiteLayout.vue';
 import { dateTime, eventDate, maskCpf, money, priceLabel, sameDay, time } from '@/lib/format';
 import type { SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { CalendarDays, ExternalLink, LoaderCircle, MapPin, Ticket, User } from 'lucide-vue-next';
+import { CalendarDays, ExternalLink, LoaderCircle, MapPin, MessageCircle, Ticket, User } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 interface TicketOption {
@@ -40,6 +40,9 @@ const props = defineProps<{
         address: string | null;
         map_url: string | null;
         url: string;
+        crs_mode: 'off' | 'optional' | 'required';
+        has_group: boolean;
+        group_url: string | null;
     };
     types: TicketOption[];
     canBuy: boolean;
@@ -51,12 +54,16 @@ const props = defineProps<{
 
 const page = usePage<SharedData>();
 const user = computed(() => page.props.auth.user);
+const onlyDigits = (v: string) => v.replace(/\D/g, '').slice(0, 20);
 
 const form = useForm({
     ticket_type_id: null as number | null,
     partner_name: '',
     partner_cpf: '',
     partner_adult: false,
+    holder_name: page.props.auth.user?.name ?? '',
+    crs: '',
+    ticket_email: '',
 });
 const selected = computed(() => props.types.find((t) => t.id === form.ticket_type_id) ?? null);
 const isCouple = computed(() => selected.value?.kind === 'casal');
@@ -194,8 +201,20 @@ const prettyLink = (l: string) => l.replace(/^https?:\/\/(www\.)?/, '');
                         <Link :href="route('tickets.index')" class="block rounded-lg bg-primary py-3 text-center font-medium text-primary-foreground">
                             Ver meus ingressos
                         </Link>
+                        <a
+                            v-if="event.group_url"
+                            :href="event.group_url"
+                            target="_blank"
+                            rel="noopener"
+                            class="flex items-center justify-center gap-2 rounded-lg border border-ok/50 py-3 font-medium text-ok hover:bg-ok/10"
+                        >
+                            <MessageCircle class="h-5 w-5" /> Entrar no grupo do WhatsApp
+                        </a>
                         <p v-if="canBuy && types.length" class="text-center text-sm text-muted-foreground">Quer mais um? Escolha abaixo.</p>
                     </template>
+                    <p v-else-if="event.has_group && canBuy" class="flex items-center gap-2 text-sm text-muted-foreground">
+                        <MessageCircle class="h-4 w-4 shrink-0 text-ok" /> Quem compra recebe o link do grupo do WhatsApp do evento.
+                    </p>
 
                     <p v-if="!canBuy" class="text-muted-foreground">Vendas encerradas.</p>
                     <p v-else-if="!types.length" class="text-muted-foreground">Ingressos em breve.</p>
@@ -246,6 +265,34 @@ const prettyLink = (l: string) => l.replace(/^https?:\/\/(www\.)?/, '');
                             </template>
 
                             <template v-else>
+                                <div v-if="event.adult && selected" class="space-y-3">
+                                    <label class="block text-sm">
+                                        {{ isCouple ? 'Nome completo da 1ª pessoa' : 'Nome completo de quem vai usar o ingresso' }}
+                                        <input
+                                            v-model="form.holder_name"
+                                            autocomplete="off"
+                                            required
+                                            class="mt-1 h-10 w-full rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <InputError :message="form.errors.holder_name" />
+                                    <label v-if="event.crs_mode !== 'off'" class="block text-sm">
+                                        Número do seu CRS
+                                        <span class="text-muted-foreground">{{
+                                            event.crs_mode === 'required' ? '(obrigatório)' : '(opcional)'
+                                        }}</span>
+                                        <input
+                                            :value="form.crs"
+                                            inputmode="numeric"
+                                            autocomplete="off"
+                                            :required="event.crs_mode === 'required'"
+                                            class="mt-1 h-10 w-full rounded-md border bg-background px-3"
+                                            @input="form.crs = onlyDigits(($event.target as HTMLInputElement).value)"
+                                        />
+                                    </label>
+                                    <InputError :message="form.errors.crs" />
+                                </div>
+
                                 <div v-if="isCouple" class="space-y-3 rounded-lg border border-adult/30 bg-adult/5 p-3">
                                     <p class="text-sm text-muted-foreground">O ingresso Casal gera um QR Code para cada pessoa.</p>
                                     <label class="block text-sm">
@@ -273,6 +320,21 @@ const prettyLink = (l: string) => l.replace(/^https?:\/\/(www\.)?/, '');
                                     </label>
                                     <InputError :message="form.errors.partner_adult" />
                                 </div>
+
+                                <label v-if="selected" class="block text-sm">
+                                    Receber o ingresso também por e-mail <span class="text-muted-foreground">(opcional)</span>
+                                    <input
+                                        v-model="form.ticket_email"
+                                        type="email"
+                                        autocomplete="email"
+                                        placeholder="email@exemplo.com"
+                                        class="mt-1 h-10 w-full rounded-md border bg-background px-3"
+                                    />
+                                    <span v-if="event.adult" class="mt-1 block text-xs text-muted-foreground"
+                                        >O e-mail não cita o nome do evento.</span
+                                    >
+                                    <InputError :message="form.errors.ticket_email" />
+                                </label>
 
                                 <dl v-if="selected" class="space-y-1 rounded-lg bg-background p-3 text-sm">
                                     <div class="flex justify-between">

@@ -53,6 +53,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('meus-ingressos', [TicketController::class, 'index'])->name('tickets.index');
     Route::get('ingresso/{code}', [TicketController::class, 'show'])->name('tickets.show');
+    Route::get('ingresso/{code}/apple-wallet', [TicketController::class, 'apple'])->name('tickets.apple');
+    Route::get('ingresso/{code}/google-wallet', [TicketController::class, 'google'])->name('tickets.google');
 
     Route::get('conta', [AccountController::class, 'edit'])->name('account.edit');
     Route::patch('conta', [AccountController::class, 'update'])->name('account.update');

@@ -24,6 +24,23 @@ return [
     // Área +18: fecha sozinha após X minutos sem uso
     'adult_idle_minutes' => (int) env('TODENTRO_ADULT_IDLE_MINUTES', 30),
 
+    // Carteira digital: os botões só aparecem quando as credenciais existem
+    'wallet' => [
+        'apple' => [
+            // conta Apple Developer: Pass Type ID + certificado .p12 + certificado WWDR da Apple
+            'pass_type_id' => env('APPLE_WALLET_PASS_TYPE_ID'),
+            'team_id' => env('APPLE_WALLET_TEAM_ID'),
+            'cert_path' => env('APPLE_WALLET_CERT_PATH'),
+            'cert_password' => env('APPLE_WALLET_CERT_PASSWORD', ''),
+            'wwdr_path' => env('APPLE_WALLET_WWDR_PATH'),
+        ],
+        'google' => [
+            // Google Wallet API: Issuer ID + JSON da conta de serviço
+            'issuer_id' => env('GOOGLE_WALLET_ISSUER_ID'),
+            'service_account_path' => env('GOOGLE_WALLET_SERVICE_ACCOUNT_PATH'),
+        ],
+    ],
+
     'payments' => [
         // 'simulado' = modo de teste (nenhum dinheiro real). 'asaas' = produção.
         'gateway' => env('PAYMENT_GATEWAY', 'simulado'),

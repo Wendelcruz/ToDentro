@@ -19,8 +19,19 @@ class Event extends Model
     protected $fillable = [
         'producer_id', 'title', 'slug', 'description', 'city_id', 'region_id', 'neighborhood',
         'address', 'address_hidden', 'links', 'starts_at', 'ends_at', 'cover', 'fee_payer',
-        'adult', 'min_age', 'status',
+        'adult', 'min_age', 'status', 'whatsapp_group_url', 'crs_mode',
     ];
+
+    protected $attributes = [
+        'whatsapp_group_url' => null,
+        'crs_mode' => 'off',
+    ];
+
+    /** CRS só existe na área +18. */
+    public function crsMode(): string
+    {
+        return $this->adult ? $this->crs_mode : 'off';
+    }
 
     protected function casts(): array
     {

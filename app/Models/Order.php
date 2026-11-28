@@ -11,7 +11,13 @@ class Order extends Model
     protected $fillable = [
         'user_id', 'event_id', 'ticket_type_id', 'status', 'price_cents', 'fee_cents',
         'total_cents', 'producer_cents', 'partner_name', 'partner_cpf', 'gateway',
-        'gateway_ref', 'pay_url', 'split', 'paid_at', 'refunded_at',
+        'gateway_ref', 'pay_url', 'split', 'paid_at', 'refunded_at', 'holder_name', 'crs', 'ticket_email',
+    ];
+
+    protected $attributes = [
+        'holder_name' => null,
+        'crs' => null,
+        'ticket_email' => null,
     ];
 
     protected function casts(): array

@@ -62,8 +62,35 @@ class OrderController extends Controller
             $partnerCpf = $request->input('partner_cpf');
         }
 
+        // Privê: nome de quem vai usar o ingresso (padrão: o comprador); CRS conforme o evento
+        $request->merge([
+            'holder_name' => trim(preg_replace('/\s+/', ' ', (string) $request->input('holder_name'))),
+            'crs' => Br::digits($request->input('crs')),
+            'ticket_email' => strtolower(trim((string) $request->input('ticket_email'))),
+        ]);
+        $crsMode = $event->crsMode();
+        $extra = $request->validate([
+            'holder_name' => $event->adult ? ['required', 'min:5', 'max:160', 'regex:/\S+\s+\S+/'] : ['nullable'],
+            'crs' => match ($crsMode) {
+                'required' => ['required', 'digits_between:1,20'],
+                'optional' => ['nullable', 'digits_between:1,20'],
+                default => ['nullable'],
+            },
+            'ticket_email' => ['nullable', 'email', 'max:190'],
+        ], [
+            'holder_name.*' => 'Informe o nome completo de quem vai usar o ingresso.',
+            'crs.required' => 'Este evento exige o número do seu CRS.',
+            'crs.digits_between' => 'O CRS deve ter só números.',
+            'ticket_email.email' => 'Informe um e-mail válido para receber o ingresso.',
+        ]);
+        $details = [
+            'holder_name' => $event->adult ? $extra['holder_name'] : null,
+            'crs' => $crsMode !== 'off' ? (($extra['crs'] ?? '') ?: null) : null,
+            'ticket_email' => ($extra['ticket_email'] ?? '') ?: null,
+        ];
+
         try {
-            $order = $this->orders->create($u, $event, $type, $partnerName, $partnerCpf);
+            $order = $this->orders->create($u, $event, $type, $partnerName, $partnerCpf, $details);
         } catch (RuntimeException $e) {
             throw ValidationException::withMessages(['ticket_type_id' => $e->getMessage()]);
         } catch (Throwable $e) {
@@ -116,6 +143,7 @@ class OrderController extends Controller
                 'url' => $order->event->publicUrl(),
                 'starts_at' => $order->event->starts_at->toIso8601String(),
                 'adult' => $order->event->adult,
+                'group_url' => $order->status === 'paid' ? $order->event->whatsapp_group_url : null,
             ],
             'refundable' => $this->orders->refundable($order),
             'refundDays' => (int) config('todentro.refund_days'),

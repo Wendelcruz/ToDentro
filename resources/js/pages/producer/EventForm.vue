@@ -23,6 +23,8 @@ const props = defineProps<{
         min_age: number;
         cover: string;
         adult_locked: boolean;
+        whatsapp_group_url: string | null;
+        crs_mode: 'off' | 'optional' | 'required';
     } | null;
     cities: City[];
     regions: { id: number; city_id: number; name: string }[];
@@ -43,6 +45,8 @@ const form = useForm({
     fee_payer: ev?.fee_payer ?? 'buyer',
     adult: ev?.adult ?? false,
     min_age: ev?.min_age ?? 0,
+    whatsapp_group_url: ev?.whatsapp_group_url ?? '',
+    crs_mode: ev?.crs_mode ?? 'off',
     cover: null as File | null,
 });
 
@@ -73,6 +77,11 @@ function submit() {
 }
 
 const input = 'mt-1 h-10 w-full rounded-md border bg-background px-3';
+const crsOptions = [
+    { value: 'off', label: 'Não pedir', hint: 'o campo não aparece na compra.' },
+    { value: 'optional', label: 'Opcional', hint: 'o participante informa se quiser.' },
+    { value: 'required', label: 'Obrigatório', hint: 'só compra quem informar o número.' },
+];
 const card = 'space-y-4 rounded-xl border bg-card p-5';
 </script>
 
@@ -197,6 +206,25 @@ const card = 'space-y-4 rounded-xl border bg-card p-5';
                 </div>
                 <p class="text-xs text-muted-foreground">JPG, PNG ou WEBP até 8 MB. A localização (GPS) da foto é apagada automaticamente.</p>
                 <InputError :message="form.errors.cover" />
+            </section>
+
+            <section :class="card">
+                <h2 class="font-semibold">Para quem comprou</h2>
+                <label class="block text-sm">
+                    Link do grupo do WhatsApp <span class="text-muted-foreground">(opcional)</span>
+                    <input v-model="form.whatsapp_group_url" :class="input" maxlength="255" placeholder="https://chat.whatsapp.com/..." />
+                    <span class="mt-1 block text-xs text-muted-foreground">O link só aparece para quem comprou o ingresso.</span>
+                    <InputError :message="form.errors.whatsapp_group_url" />
+                </label>
+                <fieldset v-if="form.adult" class="space-y-2">
+                    <legend class="text-sm">Número do CRS do participante</legend>
+                    <label v-for="o in crsOptions" :key="o.value" class="flex items-start gap-3 text-sm">
+                        <input v-model="form.crs_mode" type="radio" :value="o.value" class="mt-1" />
+                        <span
+                            ><strong>{{ o.label }}</strong> — {{ o.hint }}</span
+                        >
+                    </label>
+                </fieldset>
             </section>
 
             <section :class="card">

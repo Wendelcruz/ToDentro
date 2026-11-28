@@ -7,9 +7,11 @@ use App\Models\Order;
 use App\Models\TicketType;
 use App\Models\User;
 use App\Notifications\OrderConfirmed;
+use App\Notifications\TicketsByEmail;
 use App\Payments\PaymentGateway;
 use App\Support\Br;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use RuntimeException;
 use Throwable;
 
@@ -59,11 +61,14 @@ class OrderService
 
     /* ---------- pedidos ---------- */
 
-    public function create(User $buyer, Event $event, TicketType $type, ?string $partnerName = null, ?string $partnerCpf = null): Order
+    /**
+     * @param  array{holder_name?: ?string, crs?: ?string, ticket_email?: ?string}  $details
+     */
+    public function create(User $buyer, Event $event, TicketType $type, ?string $partnerName = null, ?string $partnerCpf = null, array $details = []): Order
     {
         $amounts = self::amounts($type->price_cents, $event->fee_payer);
 
-        $order = DB::transaction(function () use ($buyer, $event, $type, $partnerName, $partnerCpf, $amounts) {
+        $order = DB::transaction(function () use ($buyer, $event, $type, $partnerName, $partnerCpf, $amounts, $details) {
             // trava a linha do tipo de ingresso para evitar venda acima do estoque
             $locked = TicketType::whereKey($type->id)->lockForUpdate()->firstOrFail();
             if (self::available($locked) < 1) {
@@ -81,6 +86,9 @@ class OrderService
                 'producer_cents' => $amounts['producer'],
                 'partner_name' => $partnerName,
                 'partner_cpf' => $partnerCpf,
+                'holder_name' => $details['holder_name'] ?? null,
+                'crs' => $details['crs'] ?? null,
+                'ticket_email' => $details['ticket_email'] ?? null,
                 'gateway' => $this->gateway->name(),
             ]);
         });
@@ -118,7 +126,8 @@ class OrderService
 
             $type = $o->ticketType;
             $buyer = $o->user;
-            $holders = [[$buyer->name, $buyer->cpf]];
+            // o 1º titular é quem o comprador indicou (padrão: ele mesmo); o CPF fica o do comprador, responsável pela compra
+            $holders = [[$o->holder_name ?: $buyer->name, $buyer->cpf]];
             if ($type->kind === 'casal') {
                 $holders[] = [$o->partner_name ?: 'Acompanhante', $o->partner_cpf];
             }
@@ -141,6 +150,9 @@ class OrderService
         if ($issued) {
             $order->refresh();
             $order->user->notify(new OrderConfirmed($order));
+            if ($order->ticket_email) {
+                Notification::route('mail', $order->ticket_email)->notify(new TicketsByEmail($order));
+            }
         }
     }
 

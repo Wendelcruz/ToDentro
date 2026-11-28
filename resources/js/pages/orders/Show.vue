@@ -2,7 +2,7 @@
 import SiteLayout from '@/layouts/SiteLayout.vue';
 import { dateTime, eventDate, money } from '@/lib/format';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { QrCode } from 'lucide-vue-next';
+import { MessageCircle, QrCode } from 'lucide-vue-next';
 
 const props = defineProps<{
     order: {
@@ -19,7 +19,7 @@ const props = defineProps<{
         partner_name: string | null;
         tickets: { code: string; holder_name: string; status: string; checked_in_at: string | null }[];
     };
-    event: { title: string; url: string; starts_at: string; adult: boolean };
+    event: { title: string; url: string; starts_at: string; adult: boolean; group_url: string | null };
     refundable: boolean;
     refundDays: number;
 }>();
@@ -88,6 +88,16 @@ function cancel() {
                 </template>
                 <p v-else class="text-muted-foreground">O prazo para pagar este pedido acabou. Faça uma nova compra na página do evento.</p>
             </div>
+
+            <a
+                v-if="event.group_url"
+                :href="event.group_url"
+                target="_blank"
+                rel="noopener"
+                class="flex items-center justify-center gap-2 rounded-xl border border-ok/50 py-3 font-medium text-ok hover:bg-ok/10"
+            >
+                <MessageCircle class="h-5 w-5" /> Entrar no grupo do WhatsApp do evento
+            </a>
 
             <section v-if="order.tickets.length" class="space-y-3">
                 <h2 class="text-lg font-semibold">Ingressos</h2>
