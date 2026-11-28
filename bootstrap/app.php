@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureAdultUnlocked;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\Prelaunch;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
             Prelaunch::class,
         ]);
+        // o pré-lançamento decide antes do login (senão rotas protegidas redirecionam em vez de 404)
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: Prelaunch::class);
         $middleware->alias([
             'role' => EnsureRole::class,
             'adult' => EnsureAdultUnlocked::class,

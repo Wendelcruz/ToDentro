@@ -28,6 +28,10 @@ class PrelaunchTest extends TestCase
         $this->get('/cadastro')->assertNotFound();
         $this->get(route('events.show', $ev->ref()))->assertNotFound();
         $this->post('/cadastro', [])->assertNotFound();
+        // rotas protegidas também dão 404 (e não redirecionam para o login)
+        foreach (['/meus-ingressos', '/produtor', '/portaria', '/admin'] as $url) {
+            $this->get($url)->assertNotFound();
+        }
     }
 
     public function test_wrong_or_missing_token_does_not_open_preview(): void
