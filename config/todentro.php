@@ -19,6 +19,9 @@ return [
     // O produtor pode sacar a qualquer momento o valor de pedidos fora desse prazo.
     'refund_days' => (int) env('TODENTRO_REFUND_DAYS', 3),
 
+    // Prazo prometido ao cliente para o estorno manual (gateway sem estorno por API)
+    'manual_refund_business_days' => (int) env('TODENTRO_MANUAL_REFUND_DAYS', 5),
+
     // Produtor que recebe direto: fatura semanal da taxa (segunda-feira) com X dias para pagar;
     // fatura vencida pausa as vendas dele
     'fee_invoice_due_days' => (int) env('TODENTRO_FEE_INVOICE_DUE_DAYS', 3),

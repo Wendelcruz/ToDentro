@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Notifications\RefundCompleted;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -44,6 +45,9 @@ class RefundController extends Controller
     {
         abort_unless($order->manual_refund_at && ! $order->manual_refund_done_at, 422);
         $order->forceFill(['manual_refund_done_at' => now()])->save();
+        if ($order->user()->where('status', 'active')->exists()) {
+            $order->user->notify(new RefundCompleted($order)); // avisa o comprador
+        }
 
         return back()->with('success', "Estorno do pedido #{$order->id} marcado como feito.");
     }

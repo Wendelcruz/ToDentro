@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Producer;
 
 use App\Models\FeeInvoice;
 use App\Models\Order;
+use App\Notifications\RefundCompleted;
 use App\Services\FeeBilling;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,6 +86,9 @@ class FeeController extends ProducerController
         abort_unless($order->receiver === 'producer' && $order->event->producer_id === $request->user()->id, 404);
         abort_unless($order->manual_refund_at && ! $order->manual_refund_done_at, 422);
         $order->forceFill(['manual_refund_done_at' => now()])->save();
+        if ($order->user()->where('status', 'active')->exists()) {
+            $order->user->notify(new RefundCompleted($order)); // avisa o comprador
+        }
 
         return back()->with('success', "Estorno do pedido #{$order->id} marcado como feito.");
     }

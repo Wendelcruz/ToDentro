@@ -163,6 +163,11 @@ class OrderController extends Controller
             ],
             'refundable' => $this->orders->refundable($order),
             'refundUntil' => OrderService::refundDeadline($order)?->toIso8601String(),
+            'manualRefund' => $order->manual_refund_at ? [
+                'requested_at' => $order->manual_refund_at->toIso8601String(),
+                'done_at' => $order->manual_refund_done_at?->toIso8601String(),
+                'days' => (int) config('todentro.manual_refund_business_days'),
+            ] : null,
             'refundDays' => (int) config('todentro.refund_days'),
         ]);
     }
@@ -188,6 +193,13 @@ class OrderController extends Controller
 
             return to_route('orders.show', $order)
                 ->with('error', 'Não foi possível estornar agora. Tente de novo ou fale com o suporte.');
+        }
+
+        if ($order->fresh()->manual_refund_at) {
+            $days = (int) config('todentro.manual_refund_business_days');
+
+            return to_route('orders.show', $order)->with('success',
+                'Seu ingresso foi cancelado. O estorno de '.Br::money($order->total_cents)." será feito em até {$days} dias úteis, pela mesma forma de pagamento, e você receberá um aviso por e-mail.");
         }
 
         return to_route('orders.show', $order)

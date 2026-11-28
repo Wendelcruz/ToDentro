@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Order;
 use App\Models\TicketType;
 use App\Models\User;
+use App\Notifications\RefundCompleted;
 use App\Payments\PaymentGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -151,7 +152,9 @@ class InfinitePayTest extends TestCase
         $order = $this->buy(TicketType::factory()->create(), $buyer);
         $this->postJson('/webhook/infinitepay/tok-secreto', ['order_nsu' => 'TD-'.$order->id, 'transaction_nsu' => 'txn-2', 'invoice_slug' => 'sl-2']);
 
-        $this->actingAs($buyer)->post(route('orders.cancel', $order))->assertRedirect(route('orders.show', $order));
+        $this->actingAs($buyer)->post(route('orders.cancel', $order))->assertRedirect(route('orders.show', $order))
+            ->assertSessionHas('success', fn ($m) => str_contains($m, 'até 5 dias úteis'));
+        $this->get(route('orders.show', $order))->assertInertia(fn (Assert $p) => $p->where('manualRefund.done_at', null)->where('manualRefund.days', 5));
         $order->refresh();
         $this->assertSame('refunded', $order->status);
         $this->assertNotNull($order->manual_refund_at);
@@ -161,6 +164,7 @@ class InfinitePayTest extends TestCase
         $this->actingAs($admin)->get(route('admin.refunds'))
             ->assertInertia(fn (Assert $p) => $p->component('admin/Refunds')->has('refunds', 1)->where('refunds.0.transaction', 'txn-2'));
         $this->post(route('admin.refunds.done', $order))->assertSessionHas('success');
+        Notification::assertSentTo($buyer, RefundCompleted::class);
         $this->assertNotNull($order->fresh()->manual_refund_done_at);
         $this->post(route('admin.refunds.done', $order))->assertStatus(422);
     }

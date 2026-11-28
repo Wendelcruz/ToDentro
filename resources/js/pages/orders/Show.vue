@@ -23,6 +23,7 @@ const props = defineProps<{
     refundable: boolean;
     refundUntil: string | null;
     refundDays: number;
+    manualRefund: { requested_at: string; done_at: string | null; days: number } | null;
 }>();
 
 const statusLabel: Record<string, { text: string; cls: string }> = {
@@ -78,6 +79,18 @@ function cancel() {
                     </div>
                 </dl>
                 <p v-if="order.partner_name" class="mt-3 text-sm text-muted-foreground">Par: {{ order.partner_name }}</p>
+            </div>
+
+            <div v-if="manualRefund && !manualRefund.done_at" class="rounded-xl border border-warn/40 bg-warn/5 p-5 text-sm">
+                <p class="font-medium">Estorno em andamento</p>
+                <p class="mt-1 text-muted-foreground">
+                    Seu ingresso foi cancelado em {{ dateTime(manualRefund.requested_at) }}. O estorno de {{ money(order.total) }} será feito em até
+                    {{ manualRefund.days }} dias úteis, pela mesma forma de pagamento, e você receberá um aviso por e-mail.
+                </p>
+            </div>
+            <div v-else-if="manualRefund?.done_at" class="rounded-xl border border-ok/40 bg-ok/5 p-5 text-sm">
+                <p class="font-medium text-ok">Estorno realizado em {{ dateTime(manualRefund.done_at) }}</p>
+                <p class="mt-1 text-muted-foreground">O valor de {{ money(order.total) }} foi devolvido pela mesma forma de pagamento.</p>
             </div>
 
             <div v-if="order.status === 'pending'" class="space-y-3 rounded-xl border border-warn/40 bg-warn/5 p-5">
