@@ -8,6 +8,7 @@ use App\Models\TicketType;
 use App\Models\User;
 use App\Notifications\OrderConfirmed;
 use App\Notifications\TicketsByEmail;
+use App\Payments\ManualRefunds;
 use App\Payments\PaymentGateway;
 use App\Support\Br;
 use Illuminate\Support\Carbon;
@@ -200,10 +201,15 @@ class OrderService
 
     public function refund(Order $order): void
     {
-        if ($order->gateway_ref && $order->total_cents > 0) {
+        $manual = $order->total_cents > 0 && ($this->gateway instanceof ManualRefunds || $order->gateway === 'infinitepay');
+        if ($order->gateway_ref && $order->total_cents > 0 && ! $manual) {
             $this->gateway->refund($order);
         }
         $this->markRefunded($order);
+        if ($manual) {
+            // o ingresso já foi cancelado; o dinheiro volta quando o admin fizer o estorno no app do gateway
+            $order->forceFill(['manual_refund_at' => now()])->save();
+        }
     }
 
     public function cancelPending(Order $order): void

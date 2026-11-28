@@ -16,6 +16,7 @@ const tabs = computed(() => {
             { label: 'Usuários', href: route('admin.users'), active: route().current('admin.users') },
             { label: 'Cidades', href: route('admin.cities'), active: route().current('admin.cities') },
             { label: 'Repasses', href: route('admin.payouts'), active: route().current('admin.payouts') },
+            { label: 'Estornos', href: route('admin.refunds'), active: route().current('admin.refunds') },
         );
     }
     t.push(

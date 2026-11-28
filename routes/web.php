@@ -5,6 +5,7 @@ use App\Http\Controllers\AdultController;
 use App\Http\Controllers\AsaasWebhookController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\InfinitePayWebhookController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TestPaymentController;
@@ -15,6 +16,9 @@ use Inertia\Inertia;
 Route::post('webhook/asaas', AsaasWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('webhook.asaas');
+Route::post('webhook/infinitepay/{token}', InfinitePayWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('webhook.infinitepay');
 
 // Pré-lançamento: o site inteiro fica atrás do middleware Prelaunch; quem abre
 // o link secreto /previa/{token} navega normalmente nesta sessão.

@@ -60,6 +60,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('cidades/{city}/alternar', [Admin\CityController::class, 'toggle'])->name('cities.toggle');
     Route::post('cidades/{city}/regioes', [Admin\CityController::class, 'addRegion'])->name('regions.store');
     Route::delete('regioes/{region}', [Admin\CityController::class, 'removeRegion'])->name('regions.destroy');
+    Route::get('estornos', [Admin\RefundController::class, 'index'])->name('refunds');
+    Route::post('estornos/{order}/feito', [Admin\RefundController::class, 'done'])->name('refunds.done');
     Route::get('repasses', [Admin\PayoutController::class, 'index'])->name('payouts');
     Route::post('repasses/{payout}', [Admin\PayoutController::class, 'update'])->name('payouts.update');
 });

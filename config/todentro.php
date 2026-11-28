@@ -40,7 +40,7 @@ return [
     ],
 
     'payments' => [
-        // 'simulado' = modo de teste (nenhum dinheiro real). 'asaas' = produção.
+        // 'simulado' = modo de teste (nenhum dinheiro real). 'infinitepay' ou 'asaas' = produção.
         'gateway' => env('PAYMENT_GATEWAY', 'simulado'),
         'asaas' => [
             // Sandbox: https://api-sandbox.asaas.com/v3 | Produção: https://api.asaas.com/v3
@@ -48,6 +48,15 @@ return [
             'api_key' => env('ASAAS_API_KEY', ''),
             // Token definido no painel do Asaas ao cadastrar o webhook
             'webhook_token' => env('ASAAS_WEBHOOK_TOKEN', ''),
+        ],
+        'infinitepay' => [
+            'base_url' => env('INFINITEPAY_BASE_URL', 'https://api.checkout.infinitepay.io'),
+            // InfiniteTag da conta, sem o "$"
+            'handle' => env('INFINITEPAY_HANDLE'),
+            // opcional: com ela o link vale só durante a reserva e para um único pagamento
+            'api_key' => env('INFINITEPAY_API_KEY'),
+            // segredo na URL do webhook (o webhook da InfinitePay não é assinado)
+            'webhook_token' => env('INFINITEPAY_WEBHOOK_TOKEN'),
         ],
     ],
 ];

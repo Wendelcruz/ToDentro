@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Payments\AsaasGateway;
+use App\Payments\InfinitePayGateway;
 use App\Payments\PaymentGateway;
 use App\Payments\SimulatedGateway;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(PaymentGateway::class, fn () => match (config('todentro.payments.gateway')) {
+            'infinitepay' => new InfinitePayGateway(config('todentro.payments.infinitepay')),
             'asaas' => new AsaasGateway(config('todentro.payments.asaas')),
             default => new SimulatedGateway,
         });

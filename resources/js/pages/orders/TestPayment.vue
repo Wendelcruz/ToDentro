@@ -15,7 +15,8 @@ const form = useForm({});
             <FlaskConical class="mx-auto h-10 w-10 text-warn" />
             <h1 class="text-xl font-semibold">Pagamento de teste</h1>
             <p class="text-muted-foreground">
-                O site está em modo de teste: nenhum dinheiro é cobrado. Em produção, aqui abre a página segura do Asaas com Pix e cartão.
+                O site está em modo de teste: nenhum dinheiro é cobrado. Em produção, aqui abre a página segura da InfinitePay com Pix e cartão de
+                crédito.
             </p>
             <div class="rounded-lg bg-background p-4">
                 <p class="text-sm text-muted-foreground">{{ event.title }}</p>

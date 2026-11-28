@@ -373,7 +373,7 @@ const prettyLink = (l: string) => l.replace(/^https?:\/\/(www\.)?/, '');
                                     Comprar
                                 </button>
                                 <p class="text-center text-xs text-muted-foreground">
-                                    Pague com Pix, cartão de crédito ou débito em ambiente seguro.
+                                    Pague com Pix ou cartão de crédito (em até 12x) na página segura da InfinitePay.
                                 </p>
                             </template>
                         </form>

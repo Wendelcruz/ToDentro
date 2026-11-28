@@ -12,6 +12,7 @@ class Order extends Model
         'user_id', 'event_id', 'ticket_type_id', 'status', 'price_cents', 'fee_cents',
         'total_cents', 'producer_cents', 'partner_name', 'partner_cpf', 'gateway',
         'gateway_ref', 'pay_url', 'split', 'paid_at', 'refunded_at', 'holder_name', 'crs', 'ticket_email', 'terms_accepted_at',
+        'gateway_txn', 'gateway_slug', 'capture_method', 'receipt_url', 'manual_refund_at', 'manual_refund_done_at',
     ];
 
     protected $attributes = [
@@ -19,6 +20,12 @@ class Order extends Model
         'crs' => null,
         'ticket_email' => null,
         'terms_accepted_at' => null,
+        'gateway_txn' => null,
+        'gateway_slug' => null,
+        'capture_method' => null,
+        'receipt_url' => null,
+        'manual_refund_at' => null,
+        'manual_refund_done_at' => null,
     ];
 
     protected function casts(): array
@@ -32,6 +39,8 @@ class Order extends Model
             'paid_at' => 'datetime',
             'refunded_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
+            'manual_refund_at' => 'datetime',
+            'manual_refund_done_at' => 'datetime',
         ];
     }
 

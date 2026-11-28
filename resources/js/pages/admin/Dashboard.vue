@@ -5,7 +5,17 @@ import { eventDate, money } from '@/lib/format';
 import { Head, Link } from '@inertiajs/vue3';
 
 defineProps<{
-    stats: { members: number; producers: number; requests: number; events: number; gross: number; fees: number; payouts: number; support: number };
+    stats: {
+        members: number;
+        producers: number;
+        requests: number;
+        events: number;
+        gross: number;
+        fees: number;
+        payouts: number;
+        refunds: number;
+        support: number;
+    };
     events: { id: number; title: string; producer: string; city: string; starts_at: string; status: string; adult: boolean }[];
 }>();
 </script>
@@ -32,7 +42,7 @@ defineProps<{
             </div>
         </div>
 
-        <div class="mb-8 grid gap-3 sm:grid-cols-3">
+        <div class="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Link :href="route('admin.users', { filtro: 'pedidos' })" class="rounded-xl border bg-card p-4 hover:border-primary/50">
                 <p class="text-2xl font-semibold" :class="stats.requests ? 'text-warn' : ''">{{ stats.requests }}</p>
                 <p class="text-sm text-muted-foreground">pedidos de produtor para aprovar</p>
@@ -40,6 +50,10 @@ defineProps<{
             <Link :href="route('admin.payouts')" class="rounded-xl border bg-card p-4 hover:border-primary/50">
                 <p class="text-2xl font-semibold" :class="stats.payouts ? 'text-warn' : ''">{{ stats.payouts }}</p>
                 <p class="text-sm text-muted-foreground">repasses aguardando pagamento</p>
+            </Link>
+            <Link :href="route('admin.refunds')" class="rounded-xl border bg-card p-4 hover:border-primary/50">
+                <p class="text-2xl font-semibold" :class="stats.refunds ? 'text-warn' : ''">{{ stats.refunds }}</p>
+                <p class="text-sm text-muted-foreground">estornos a fazer no app</p>
             </Link>
             <Link :href="route('support.index')" class="rounded-xl border bg-card p-4 hover:border-primary/50">
                 <p class="text-2xl font-semibold" :class="stats.support ? 'text-warn' : ''">{{ stats.support }}</p>

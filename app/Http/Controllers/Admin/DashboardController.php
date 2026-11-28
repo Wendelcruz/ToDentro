@@ -26,6 +26,7 @@ class DashboardController extends Controller
                 'gross' => (int) (clone $paid)->sum('total_cents'),
                 'fees' => (int) (clone $paid)->sum('fee_cents'),
                 'payouts' => Payout::where('status', 'requested')->count(),
+                'refunds' => Order::whereNotNull('manual_refund_at')->whereNull('manual_refund_done_at')->count(),
                 'support' => SupportThread::where('status', 'open')->count(),
             ],
             'events' => Event::with(['producer:id,name', 'city:id,name'])->latest('starts_at')->limit(50)->get()

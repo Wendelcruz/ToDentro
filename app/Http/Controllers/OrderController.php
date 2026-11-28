@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\Order;
 use App\Models\User;
+use App\Payments\InfinitePayGateway;
+use App\Payments\PaymentGateway;
 use App\Rules\Cpf;
 use App\Services\AdultArea;
 use App\Services\OrderService;
@@ -107,7 +109,7 @@ class OrderController extends Controller
             return to_route('orders.show', $order)->with('success', 'Pronto, você está dentro!');
         }
 
-        // página de pagamento do gateway (externa no Asaas)
+        // página de pagamento do gateway (externa: InfinitePay ou Asaas)
         return Inertia::location($order->pay_url);
     }
 
@@ -115,6 +117,17 @@ class OrderController extends Controller
     {
         if ($redirect = $this->authorizeOrder($request, $order)) {
             return $redirect;
+        }
+        // volta da página da InfinitePay: os dados da URL não são confiáveis, então confirma na própria InfinitePay
+        $gateway = app(PaymentGateway::class);
+        if ($order->status === 'pending' && $gateway instanceof InfinitePayGateway && $request->filled(['transaction_nsu', 'slug'])) {
+            try {
+                if (InfinitePayWebhookController::confirm($order, (string) $request->query('transaction_nsu'), (string) $request->query('slug'), $gateway, $this->orders, $request->query('receipt_url'))) {
+                    return to_route('orders.show', $order)->with('success', 'Pagamento confirmado. Você está dentro!');
+                }
+            } catch (Throwable $e) {
+                Log::warning('InfinitePay: confirmação no retorno falhou', ['order' => $order->id, 'error' => $e->getMessage()]);
+            }
         }
         $order->load(['event', 'ticketType', 'tickets']);
 
