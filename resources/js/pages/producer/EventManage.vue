@@ -426,25 +426,25 @@ const input = 'mt-1 h-10 w-full rounded-md border bg-background px-3';
             </div>
             <p class="text-sm text-muted-foreground">{{ filtered.length }} de {{ participants.length }} ingressos</p>
             <div v-if="filtered.length" class="divide-y rounded-xl border bg-card">
-                <div
-                    v-for="p in filtered"
-                    :key="p.id"
-                    class="flex flex-wrap items-center gap-x-4 gap-y-1 p-3"
-                    :class="p.status !== 'valid' ? 'opacity-50' : ''"
-                >
-                    <i class="h-3 w-3 rounded-full" :style="{ background: p.color }" />
+                <div v-for="p in filtered" :key="p.id" class="flex items-start gap-3 p-3" :class="p.status !== 'valid' ? 'opacity-50' : ''">
+                    <i class="mt-1.5 h-3 w-3 shrink-0 rounded-full" :style="{ background: p.color }" />
                     <div class="min-w-0 flex-1">
                         <p class="font-medium">{{ p.name }}</p>
-                        <p class="truncate text-sm text-muted-foreground">
-                            {{ p.label }}<template v-if="p.crs"> · CRS {{ p.crs }}</template> · {{ p.email }}
+                        <p class="text-sm text-muted-foreground">
+                            {{ p.label }}<span v-if="p.crs" class="font-medium text-foreground"> · CRS {{ p.crs }}</span>
                         </p>
+                        <p class="truncate text-xs text-muted-foreground">{{ p.email }}</p>
                     </div>
-                    <a v-if="whatsapp(p.phone)" :href="whatsapp(p.phone)!" target="_blank" rel="noopener" class="text-sm text-ok hover:underline"
-                        >WhatsApp</a
-                    >
-                    <span class="w-28 text-right text-xs" :class="p.checked_in_at ? 'text-ok' : 'text-muted-foreground'">
-                        {{ p.status !== 'valid' ? 'Cancelado' : p.checked_in_at ? `Entrou ${dateTime(p.checked_in_at).slice(-5)}` : 'Não entrou' }}
-                    </span>
+                    <div class="flex shrink-0 flex-col items-end gap-1 text-right">
+                        <span class="text-xs" :class="p.checked_in_at ? 'text-ok' : 'text-muted-foreground'">
+                            {{
+                                p.status !== 'valid' ? 'Cancelado' : p.checked_in_at ? `Entrou ${dateTime(p.checked_in_at).slice(-5)}` : 'Não entrou'
+                            }}
+                        </span>
+                        <a v-if="whatsapp(p.phone)" :href="whatsapp(p.phone)!" target="_blank" rel="noopener" class="text-sm text-ok hover:underline">
+                            WhatsApp
+                        </a>
+                    </div>
                 </div>
             </div>
         </section>
