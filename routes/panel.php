@@ -31,6 +31,11 @@ Route::middleware(['auth', 'role:producer,admin'])->prefix('produtor')->name('pr
 
     Route::get('financeiro', [Producer\FinanceController::class, 'index'])->name('finance');
     Route::post('financeiro', [Producer\FinanceController::class, 'updatePix'])->name('finance.pix');
+    Route::post('financeiro/infinitepay', [Producer\FinanceController::class, 'updateHandle'])->name('finance.handle');
+
+    Route::get('taxas', [Producer\FeeController::class, 'index'])->name('fees');
+    Route::post('taxas/{invoice}/pagar', [Producer\FeeController::class, 'pay'])->name('fees.pay');
+    Route::post('estornos/{order}/feito', [Producer\FeeController::class, 'refundDone'])->name('refunds.done');
 
     Route::get('convites', [Producer\InviteController::class, 'index'])->name('invites');
     Route::post('convites', [Producer\InviteController::class, 'store'])->name('invites.store');
@@ -60,6 +65,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('cidades/{city}/alternar', [Admin\CityController::class, 'toggle'])->name('cities.toggle');
     Route::post('cidades/{city}/regioes', [Admin\CityController::class, 'addRegion'])->name('regions.store');
     Route::delete('regioes/{region}', [Admin\CityController::class, 'removeRegion'])->name('regions.destroy');
+    Route::get('faturas', [Admin\FeeInvoiceController::class, 'index'])->name('fees');
+    Route::post('faturas/{invoice}', [Admin\FeeInvoiceController::class, 'update'])->name('fees.update');
     Route::get('estornos', [Admin\RefundController::class, 'index'])->name('refunds');
     Route::post('estornos/{order}/feito', [Admin\RefundController::class, 'done'])->name('refunds.done');
     Route::get('repasses', [Admin\PayoutController::class, 'index'])->name('payouts');

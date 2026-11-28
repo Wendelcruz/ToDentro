@@ -9,6 +9,8 @@ const props = defineProps<{
     pixKey: string | null;
     split: boolean;
     refundDays: number;
+    infinitepayHandle: string | null;
+    direct: boolean;
     payouts: {
         id: number;
         event: string;
@@ -22,6 +24,7 @@ const props = defineProps<{
 }>();
 
 const form = useForm({ pix_key: props.pixKey ?? '' });
+const tagForm = useForm({ infinitepay_handle: props.infinitepayHandle ? '$' + props.infinitepayHandle : '' });
 </script>
 
 <template>
@@ -53,6 +56,26 @@ const form = useForm({ pix_key: props.pixKey ?? '' });
             <aside class="h-fit space-y-4">
                 <form
                     class="space-y-3 rounded-xl border bg-card p-5"
+                    @submit.prevent="tagForm.post(route('producer.finance.handle'), { preserveScroll: true })"
+                >
+                    <h2 class="font-semibold">Receber direto na sua InfinitePay</h2>
+                    <p class="text-sm text-muted-foreground">
+                        Com o recebimento direto aprovado, o dinheiro das vendas cai na sua conta InfinitePay na hora. A taxa do Tô Dentro vira uma
+                        fatura semanal e os estornos você faz no seu app.
+                    </p>
+                    <input
+                        v-model="tagForm.infinitepay_handle"
+                        maxlength="61"
+                        placeholder="Sua InfiniteTag, ex.: $minhaprodutora"
+                        class="h-10 w-full rounded-md border bg-background px-3"
+                    />
+                    <InputError :message="tagForm.errors.infinitepay_handle" />
+                    <p v-if="direct" class="text-sm text-ok">Recebimento direto ativo.</p>
+                    <p v-else-if="infinitepayHandle" class="text-sm text-warn">Aguardando aprovação do Tô Dentro.</p>
+                    <button :disabled="tagForm.processing" class="rounded-lg border px-5 py-2 hover:bg-accent disabled:opacity-50">Salvar</button>
+                </form>
+                <form
+                    class="space-y-3 rounded-xl border bg-card p-5"
                     @submit.prevent="form.post(route('producer.finance.pix'), { preserveScroll: true })"
                 >
                     <h2 class="font-semibold">Chave Pix para repasses</h2>
@@ -71,7 +94,11 @@ const form = useForm({ pix_key: props.pixKey ?? '' });
                     </button>
                 </form>
                 <div class="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
-                    <p v-if="split" class="text-ok">Split automático ativo: sua parte das vendas cai direto na sua conta Asaas.</p>
+                    <p v-if="direct" class="text-ok">
+                        Suas vendas caem direto na sua InfinitePay. Veja a taxa e os estornos em
+                        <Link :href="route('producer.fees')" class="underline">Taxas e estornos</Link>.
+                    </p>
+                    <p v-else-if="split" class="text-ok">Split automático ativo: sua parte das vendas cai direto na sua conta Asaas.</p>
                     <p v-else>
                         Sem split automático: o Tô Dentro recebe as vendas e você saca a sua parte via Pix quando quiser. Só fica retido o valor de
                         pedidos ainda no prazo de desistência do cliente ({{ refundDays }} dias após a compra, até a véspera do evento).

@@ -8,6 +8,7 @@ const map: Record<string, { text: string; cls: string }> = {
     published: { text: 'Publicado', cls: 'bg-ok/15 text-ok' },
     cancelled: { text: 'Cancelado', cls: 'bg-destructive/15 text-destructive' },
     requested: { text: 'Solicitado', cls: 'bg-warn/15 text-warn' },
+    open: { text: 'Em aberto', cls: 'bg-warn/15 text-warn' },
     paid: { text: 'Pago', cls: 'bg-ok/15 text-ok' },
     rejected: { text: 'Recusado', cls: 'bg-destructive/15 text-destructive' },
     active: { text: 'Ativo', cls: 'bg-ok/15 text-ok' },

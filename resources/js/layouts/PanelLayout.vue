@@ -17,6 +17,7 @@ const tabs = computed(() => {
             { label: 'Cidades', href: route('admin.cities'), active: route().current('admin.cities') },
             { label: 'Repasses', href: route('admin.payouts'), active: route().current('admin.payouts') },
             { label: 'Estornos', href: route('admin.refunds'), active: route().current('admin.refunds') },
+            { label: 'Faturas', href: route('admin.fees'), active: route().current('admin.fees') },
         );
     }
     t.push(
@@ -26,6 +27,7 @@ const tabs = computed(() => {
             active: route().current('producer.dashboard') || route().current('producer.events.*'),
         },
         { label: 'Financeiro', href: route('producer.finance'), active: route().current('producer.finance') },
+        { label: 'Taxas e estornos', href: route('producer.fees'), active: route().current('producer.fees') },
         { label: 'Convites +18', href: route('producer.invites'), active: route().current('producer.invites') },
     );
     if (role.value === 'producer') {

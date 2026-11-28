@@ -46,6 +46,7 @@ const props = defineProps<{
     };
     types: TicketOption[];
     canBuy: boolean;
+    salesPaused: boolean;
     hasTicket: boolean;
     isOwner: boolean;
     announcements: { id: number; body: string; created_at: string }[];
@@ -217,7 +218,8 @@ const prettyLink = (l: string) => l.replace(/^https?:\/\/(www\.)?/, '');
                         <MessageCircle class="h-4 w-4 shrink-0 text-ok" /> Quem compra recebe o link do grupo do WhatsApp do evento.
                     </p>
 
-                    <p v-if="!canBuy" class="text-muted-foreground">Vendas encerradas.</p>
+                    <p v-if="salesPaused" class="text-muted-foreground">Vendas pausadas no momento. Volte em breve.</p>
+                    <p v-else-if="!canBuy" class="text-muted-foreground">Vendas encerradas.</p>
                     <p v-else-if="!types.length" class="text-muted-foreground">Ingressos em breve.</p>
 
                     <template v-else>

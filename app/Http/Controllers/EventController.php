@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\TicketType;
+use App\Payments\InfinitePayGateway;
+use App\Payments\PaymentGateway;
 use App\Services\AdultArea;
 use App\Services\OrderService;
 use App\Support\EventPresenter;
@@ -46,6 +48,10 @@ class EventController extends Controller
         }
         $isOwner = $ev->isOwnedBy($u);
         $hasTicket = $u && $ev->orders()->where('user_id', $u->id)->where('status', 'paid')->exists();
+        // produtor que recebe direto e tem fatura de taxa vencida: vendas pausadas
+        $owner = $ev->producer()->first();
+        $salesPaused = app(PaymentGateway::class) instanceof InfinitePayGateway
+            && $owner?->receivesDirect() && $owner->hasOverdueFees();
         // área geral: endereço sempre visível; área +18: só depois da compra (ou para o dono)
         $showAddress = ! $ev->adult || $hasTicket || $isOwner;
         $place = $ev->neighborhood ?: EventPresenter::shortRegion($ev->region?->name);
@@ -95,7 +101,8 @@ class EventController extends Controller
                 'group_url' => $hasTicket || $isOwner ? $ev->whatsapp_group_url : null,
             ],
             'types' => $types,
-            'canBuy' => $ev->status === 'published' && $ev->ends_at->isFuture(),
+            'canBuy' => $ev->status === 'published' && $ev->ends_at->isFuture() && ! $salesPaused,
+            'salesPaused' => $salesPaused,
             'hasTicket' => $hasTicket,
             'isOwner' => $isOwner,
             'announcements' => $hasTicket || $isOwner

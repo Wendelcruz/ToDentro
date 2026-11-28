@@ -8,6 +8,7 @@ use App\Models\TicketType;
 use App\Models\User;
 use App\Notifications\OrderConfirmed;
 use App\Notifications\TicketsByEmail;
+use App\Payments\InfinitePayGateway;
 use App\Payments\ManualRefunds;
 use App\Payments\PaymentGateway;
 use App\Support\Br;
@@ -69,8 +70,15 @@ class OrderService
     public function create(User $buyer, Event $event, TicketType $type, ?string $partnerName = null, ?string $partnerCpf = null, array $details = []): Order
     {
         $amounts = self::amounts($type->price_cents, $event->fee_payer);
+        // produtor aprovado recebe direto na InfinitePay dele; a taxa vira fatura semanal
+        $producer = $event->producer()->first();
+        $receiver = $this->gateway instanceof InfinitePayGateway && $producer?->receivesDirect() && $amounts['total'] > 0
+            ? 'producer' : 'platform';
+        if ($receiver === 'producer' && $producer->hasOverdueFees()) {
+            throw new RuntimeException('As vendas deste evento estão pausadas no momento. Tente mais tarde.');
+        }
 
-        $order = DB::transaction(function () use ($buyer, $event, $type, $partnerName, $partnerCpf, $amounts, $details) {
+        $order = DB::transaction(function () use ($buyer, $event, $type, $partnerName, $partnerCpf, $amounts, $details, $receiver) {
             // trava a linha do tipo de ingresso para evitar venda acima do estoque
             $locked = TicketType::whereKey($type->id)->lockForUpdate()->firstOrFail();
             if (self::available($locked) < 1) {
@@ -93,6 +101,7 @@ class OrderService
                 'ticket_email' => $details['ticket_email'] ?? null,
                 'terms_accepted_at' => $details['terms_accepted_at'] ?? null,
                 'gateway' => $this->gateway->name(),
+                'receiver' => $receiver,
             ]);
         });
 

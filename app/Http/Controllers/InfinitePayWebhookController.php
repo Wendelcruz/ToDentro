@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\FeeInvoice;
 use App\Models\Order;
 use App\Models\WebhookLog;
 use App\Payments\InfinitePayGateway;
 use App\Payments\PaymentGateway;
+use App\Services\FeeBilling;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +21,7 @@ use Throwable;
  */
 class InfinitePayWebhookController extends Controller
 {
-    public function __invoke(Request $request, string $token, PaymentGateway $gateway, OrderService $orders): JsonResponse
+    public function __invoke(Request $request, string $token, PaymentGateway $gateway, OrderService $orders, FeeBilling $billing): JsonResponse
     {
         $expected = (string) config('todentro.payments.infinitepay.webhook_token');
         if ($expected === '' || ! hash_equals($expected, $token)) {
@@ -28,9 +30,25 @@ class InfinitePayWebhookController extends Controller
 
         WebhookLog::create(['gateway' => 'infinitepay', 'event' => 'payment', 'payload' => $request->getContent()]);
 
-        $order = Order::find(InfinitePayGateway::orderIdFromNsu($request->input('order_nsu')));
         $txn = (string) $request->input('transaction_nsu', '');
         $slug = (string) ($request->input('invoice_slug') ?? $request->input('slug', ''));
+
+        // fatura da taxa paga pelo produtor
+        if ($invoice = FeeInvoice::find(FeeInvoice::idFromNsu($request->input('order_nsu')))) {
+            try {
+                if ($txn !== '' && $slug !== '') {
+                    $billing->confirm($invoice, $txn, $slug);
+                }
+            } catch (Throwable $e) {
+                Log::warning('InfinitePay: falha ao confirmar fatura', ['invoice' => $invoice->id, 'error' => $e->getMessage()]);
+
+                return response()->json(['error' => 'retry'], 400);
+            }
+
+            return response()->json(['received' => true]);
+        }
+
+        $order = Order::find(InfinitePayGateway::orderIdFromNsu($request->input('order_nsu')));
         if (! $order || $txn === '' || $slug === '' || ! $gateway instanceof InfinitePayGateway) {
             // não é nosso ou veio incompleto: confirma o recebimento para não haver reenvio infinito
             return response()->json(['received' => true]);

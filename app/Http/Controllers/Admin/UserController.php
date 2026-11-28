@@ -49,6 +49,8 @@ class UserController extends Controller
                 'producer_request' => $u->producer_request,
                 'adult_access' => $u->adult_access,
                 'asaas_wallet_id' => $u->asaas_wallet_id,
+                'infinitepay_handle' => $u->infinitepay_handle,
+                'direct_payments' => $u->direct_payments,
                 'inviter' => $u->inviter?->name,
                 'created_at' => $u->created_at->toIso8601String(),
             ]),
@@ -68,6 +70,7 @@ class UserController extends Controller
             'status' => ['sometimes', Rule::in(['active', 'blocked'])],
             'reject_request' => ['sometimes', 'boolean'],
             'asaas_wallet_id' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'direct_payments' => ['sometimes', 'boolean'],
         ]);
 
         $changes = [];
@@ -86,7 +89,13 @@ class UserController extends Controller
         if (array_key_exists('asaas_wallet_id', $data)) {
             $changes['asaas_wallet_id'] = trim((string) $data['asaas_wallet_id']) ?: null;
         }
-        $user->update($changes);
+        if (array_key_exists('direct_payments', $data)) {
+            if ($data['direct_payments'] && ($user->role !== 'producer' || ! $user->infinitepay_handle)) {
+                return back()->with('error', 'Só produtor com InfiniteTag cadastrada pode receber direto.');
+            }
+            $changes['direct_payments'] = (bool) $data['direct_payments'];
+        }
+        $user->forceFill($changes)->save();
 
         return back()->with('success', 'Usuário atualizado.');
     }

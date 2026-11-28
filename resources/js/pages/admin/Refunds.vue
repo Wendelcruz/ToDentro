@@ -20,6 +20,7 @@ const props = defineProps<{
         paid_at: string | null;
         requested_at: string;
         done_at: string | null;
+        receiver: string;
     }[];
 }>();
 
@@ -67,6 +68,9 @@ const methods: Record<string, string> = { pix: 'Pix', credit_card: 'Cartão de c
                                 {{ dateTime(r.requested_at) }}
                             </p>
                         </div>
+                        <span v-if="r.receiver === 'producer'" class="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground"
+                            >Estorno pelo produtor</span
+                        >
                         <span v-if="r.done_at" class="rounded-full bg-ok/15 px-3 py-1 text-xs text-ok">Estornado {{ dateTime(r.done_at) }}</span>
                         <span v-else class="rounded-full bg-warn/15 px-3 py-1 text-xs text-warn">A fazer</span>
                     </div>

@@ -19,6 +19,10 @@ return [
     // O produtor pode sacar a qualquer momento o valor de pedidos fora desse prazo.
     'refund_days' => (int) env('TODENTRO_REFUND_DAYS', 3),
 
+    // Produtor que recebe direto: fatura semanal da taxa (segunda-feira) com X dias para pagar;
+    // fatura vencida pausa as vendas dele
+    'fee_invoice_due_days' => (int) env('TODENTRO_FEE_INVOICE_DUE_DAYS', 3),
+
     // Área +18: fecha sozinha após X minutos sem uso
     'adult_idle_minutes' => (int) env('TODENTRO_ADULT_IDLE_MINUTES', 30),
 

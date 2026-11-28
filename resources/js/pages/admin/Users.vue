@@ -17,6 +17,8 @@ interface Row {
     producer_request: boolean;
     adult_access: boolean;
     asaas_wallet_id: string | null;
+    infinitepay_handle: string | null;
+    direct_payments: boolean;
     inviter: string | null;
     created_at: string;
 }
@@ -82,6 +84,9 @@ const filters = [
                         <p class="text-xs text-muted-foreground">
                             Desde {{ dateTime(u.created_at).slice(0, 10) }}<template v-if="u.inviter"> · convidado por {{ u.inviter }}</template>
                             <template v-if="u.asaas_wallet_id"> · split Asaas ativo</template>
+                            <template v-if="u.infinitepay_handle">
+                                · InfinitePay ${{ u.infinitepay_handle }} ({{ u.direct_payments ? 'recebe direto' : 'aguardando aprovação' }})
+                            </template>
                         </p>
                     </div>
                     <StatusBadge :status="u.status" />
@@ -111,6 +116,26 @@ const filters = [
                         Remover de produtor
                     </button>
                     <button v-if="u.role === 'producer'" class="rounded-md border px-3 py-1 hover:bg-accent" @click="wallet(u)">Split Asaas</button>
+                    <button
+                        v-if="u.role === 'producer' && u.infinitepay_handle && !u.direct_payments"
+                        class="rounded-md bg-ok px-3 py-1 font-medium text-black"
+                        @click="
+                            update(
+                                u,
+                                { direct_payments: true },
+                                `Liberar ${u.name} para receber as vendas direto na InfinitePay ($${u.infinitepay_handle})? A taxa vira fatura semanal.`,
+                            )
+                        "
+                    >
+                        Liberar recebimento direto
+                    </button>
+                    <button
+                        v-if="u.direct_payments"
+                        class="rounded-md border px-3 py-1 hover:bg-accent"
+                        @click="update(u, { direct_payments: false }, `Voltar ${u.name} para receber pelo Tô Dentro?`)"
+                    >
+                        Tirar recebimento direto
+                    </button>
                     <button
                         v-if="u.status === 'active'"
                         class="rounded-md border border-destructive/40 px-3 py-1 text-destructive hover:bg-destructive/10"

@@ -19,7 +19,7 @@ class User extends Authenticatable
         'role', 'name', 'email', 'password', 'cpf', 'birth_date', 'phone', 'city_id',
         'invited_by', 'producer_id', 'producer_request', 'pix_key', 'asaas_wallet_id',
         'asaas_customer_id', 'adult_access', 'adult_pin_hash', 'adult_since', 'status',
-        'terms_accepted_at',
+        'terms_accepted_at', 'infinitepay_handle', 'direct_payments',
     ];
 
     /** Padrões iguais aos do banco, para o modelo recém-criado ter todos os atributos (modo strict). */
@@ -41,6 +41,8 @@ class User extends Authenticatable
         'adult_since' => null,
         'email_verified_at' => null,
         'terms_accepted_at' => null,
+        'infinitepay_handle' => null,
+        'direct_payments' => false,
     ];
 
     protected $hidden = [
@@ -54,6 +56,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'birth_date' => 'date',
             'producer_request' => 'boolean',
+            'direct_payments' => 'boolean',
             'adult_access' => 'boolean',
             'adult_since' => 'datetime',
             'terms_accepted_at' => 'datetime',
@@ -113,6 +116,23 @@ class User extends Authenticatable
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    public function feeInvoices(): HasMany
+    {
+        return $this->hasMany(FeeInvoice::class, 'producer_id');
+    }
+
+    /** Recebe as vendas direto na própria InfinitePay (aprovado pelo admin e com InfiniteTag). */
+    public function receivesDirect(): bool
+    {
+        return $this->direct_payments && (string) $this->infinitepay_handle !== '';
+    }
+
+    /** Tem fatura de taxa vencida: as vendas ficam pausadas até pagar. */
+    public function hasOverdueFees(): bool
+    {
+        return $this->feeInvoices()->where('status', 'open')->where('due_at', '<', now())->exists();
     }
 
     public function staffMembers(): HasMany

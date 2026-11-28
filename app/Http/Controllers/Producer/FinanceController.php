@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Producer;
 
 use App\Models\Event;
 use App\Models\Payout;
+use App\Payments\InfinitePayGateway;
 use App\Services\EventCash;
 use App\Support\Br;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +23,8 @@ class FinanceController extends ProducerController
         return Inertia::render('producer/Finance', [
             'pixKey' => $u->pix_key,
             'split' => (bool) $u->asaas_wallet_id,
+            'infinitepayHandle' => $u->infinitepay_handle,
+            'direct' => $u->receivesDirect(),
             'refundDays' => (int) config('todentro.refund_days'),
             'payouts' => Payout::with('event:id,title')->where('producer_id', $u->id)->latest('id')->get()
                 ->map(fn (Payout $p) => [
@@ -43,6 +46,24 @@ class FinanceController extends ProducerController
         $request->user()->update(['pix_key' => trim((string) ($data['pix_key'] ?? '')) ?: null]);
 
         return back()->with('success', 'Chave Pix salva.');
+    }
+
+    /** InfiniteTag do produtor; trocar a conta exige nova aprovação do admin. */
+    public function updateHandle(Request $request): RedirectResponse
+    {
+        $request->merge(['infinitepay_handle' => InfinitePayGateway::cleanHandle($request->input('infinitepay_handle'))]);
+        $data = $request->validate(['infinitepay_handle' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/']], [
+            'infinitepay_handle.regex' => 'Informe a InfiniteTag sem espaços (ex.: $minhaprodutora).',
+        ]);
+        $u = $request->user();
+        $new = ($data['infinitepay_handle'] ?? '') ?: null;
+        if ($new !== $u->infinitepay_handle) {
+            $u->forceFill(['infinitepay_handle' => $new, 'direct_payments' => false])->save();
+        }
+
+        return back()->with('success', $new
+            ? 'InfiniteTag salva. O Tô Dentro vai analisar e liberar o recebimento direto.'
+            : 'InfiniteTag removida. Suas vendas voltam a ser recebidas pelo Tô Dentro.');
     }
 
     public function requestPayout(Request $request, Event $event): RedirectResponse

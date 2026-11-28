@@ -35,6 +35,7 @@ class RefundController extends Controller
                 'paid_at' => $o->paid_at?->toIso8601String(),
                 'requested_at' => $o->manual_refund_at->toIso8601String(),
                 'done_at' => $o->manual_refund_done_at?->toIso8601String(),
+                'receiver' => $o->receiver,
             ]),
         ]);
     }
