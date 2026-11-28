@@ -33,7 +33,11 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        if ($request->session()->has('pending_invite')) {
+            return to_route('adult.gate');
+        }
+
+        return redirect()->intended(route('home', absolute: false));
     }
 
     /**

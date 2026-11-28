@@ -2,12 +2,13 @@
 
 namespace Database\Factories;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\User>
+ * @extends Factory<User>
  */
 class UserFactory extends Factory
 {
@@ -60,7 +61,7 @@ class UserFactory extends Factory
         return $this->state(fn () => ['role' => 'producer']);
     }
 
-    public function staffOf(\App\Models\User $producer): static
+    public function staffOf(User $producer): static
     {
         return $this->state(fn () => ['role' => 'staff', 'producer_id' => $producer->id, 'cpf' => null]);
     }

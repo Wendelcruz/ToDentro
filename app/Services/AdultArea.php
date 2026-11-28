@@ -35,6 +35,19 @@ class AdultArea
         return true;
     }
 
+    /** Consulta sem renovar o tempo (para menus e listas fora da área +18). */
+    public static function peek(?User $u): bool
+    {
+        if (! $u) {
+            return false;
+        }
+        if ($u->isAdmin()) {
+            return true;
+        }
+
+        return $u->adult_access && (int) session(self::KEY, 0) >= time();
+    }
+
     public static function unlock(): void
     {
         session([self::KEY => time() + 60 * (int) config('todentro.adult_idle_minutes')]);

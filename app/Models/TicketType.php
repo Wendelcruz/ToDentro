@@ -3,14 +3,16 @@
 namespace App\Models;
 
 use App\Support\Catalog;
+use Database\Factories\TicketTypeFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TicketType extends Model
 {
-    /** @use \Illuminate\Database\Eloquent\Factories\HasFactory<\Database\Factories\TicketTypeFactory> */
-    use \Illuminate\Database\Eloquent\Factories\HasFactory;
+    /** @use HasFactory<TicketTypeFactory> */
+    use HasFactory;
 
     protected $fillable = ['event_id', 'kind', 'name', 'price_cents', 'quantity', 'color', 'active', 'sort'];
 

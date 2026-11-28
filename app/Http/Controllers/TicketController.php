@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Announcement;
+use App\Models\Order;
+use App\Models\Ticket;
+use App\Services\AdultArea;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class TicketController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $u = $request->user();
+        $unlocked = AdultArea::peek($u);
+        $reserveCutoff = now()->subMinutes((int) config('todentro.reserve_minutes'));
+
+        $orders = Order::with(['event:id,title,slug,starts_at,ends_at,cover,adult', 'ticketType', 'tickets'])
+            ->where('user_id', $u->id)
+            ->whereIn('status', ['paid', 'pending', 'refunded'])
+            ->get()
+            // pedido pendente vencido não interessa mais
+            ->reject(fn (Order $o) => $o->status === 'pending' && $o->created_at->lte($reserveCutoff))
+            ->sortByDesc(fn (Order $o) => $o->event->starts_at)
+            ->values();
+
+        // discrição: ingressos +18 só aparecem com a área desbloqueada
+        $hiddenAdult = 0;
+        if (! $unlocked) {
+            $hiddenAdult = $orders->filter(fn ($o) => $o->event->adult && $o->status === 'paid')->count();
+            $orders = $orders->reject(fn ($o) => $o->event->adult)->values();
+        }
+
+        $paidEventIds = $orders->where('status', 'paid')->pluck('event_id')->unique();
+        $announcements = Announcement::with('event:id,title')
+            ->whereIn('event_id', $paidEventIds)->latest('id')->limit(10)->get()
+            ->map(fn ($a) => ['id' => $a->id, 'body' => $a->body, 'event' => $a->event->title, 'created_at' => $a->created_at->toIso8601String()]);
+
+        return Inertia::render('tickets/Index', [
+            'orders' => $orders->map(fn (Order $o) => [
+                'id' => $o->id,
+                'status' => $o->status,
+                'pay_url' => $o->status === 'pending' ? $o->pay_url : null,
+                'event' => [
+                    'title' => $o->event->title,
+                    'url' => $o->event->publicUrl(),
+                    'cover' => $o->event->coverUrl(),
+                    'starts_at' => $o->event->starts_at->toIso8601String(),
+                    'past' => $o->event->ends_at->isPast(),
+                    'adult' => $o->event->adult,
+                ],
+                'type' => ['label' => $o->ticketType->label(), 'color' => $o->ticketType->displayColor()],
+                'tickets' => $o->tickets->map(fn (Ticket $t) => [
+                    'code' => $t->code,
+                    'holder_name' => $t->holder_name,
+                    'status' => $t->status,
+                    'checked_in' => (bool) $t->checked_in_at,
+                ]),
+            ]),
+            'announcements' => $announcements,
+            'hiddenAdult' => $hiddenAdult,
+        ]);
+    }
+
+    public function show(Request $request, string $code): Response|RedirectResponse
+    {
+        $u = $request->user();
+        $t = Ticket::with(['order:id,user_id,status', 'event:id,title,slug,starts_at,ends_at,address,neighborhood,adult,city_id', 'event.city:id,name'])
+            ->where('code', $code)->first();
+        abort_unless($t && ($t->order->user_id === $u->id || $u->isAdmin()), 404);
+        if ($t->event->adult && ! AdultArea::unlocked($u)) {
+            $request->session()->put('adult_intended', $request->getRequestUri());
+
+            return to_route('adult.gate');
+        }
+
+        return Inertia::render('tickets/Show', [
+            'ticket' => [
+                'code' => $t->code,
+                'label' => $t->label,
+                'color' => $t->color,
+                'holder_name' => $t->holder_name,
+                'status' => $t->status,
+                'checked_in_at' => $t->checked_in_at?->toIso8601String(),
+                'order_id' => $t->order_id,
+            ],
+            'event' => [
+                'title' => $t->event->title,
+                'starts_at' => $t->event->starts_at->toIso8601String(),
+                'address' => $t->event->address,
+                'city' => $t->event->city->name,
+                'adult' => $t->event->adult,
+            ],
+        ]);
+    }
+}

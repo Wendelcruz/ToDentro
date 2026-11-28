@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureAdultUnlocked;
+use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,8 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
         ]);
         $middleware->alias([
-            'role' => \App\Http\Middleware\EnsureRole::class,
-            'adult' => \App\Http\Middleware\EnsureAdultUnlocked::class,
+            'role' => EnsureRole::class,
+            'adult' => EnsureAdultUnlocked::class,
         ]);
         // O Asaas chama o webhook sem token CSRF (autenticado pelo header)
         $middleware->validateCsrfTokens(except: ['webhook/*']);

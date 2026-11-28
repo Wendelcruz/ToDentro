@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +12,7 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     protected $fillable = [
@@ -19,6 +20,27 @@ class User extends Authenticatable
         'invited_by', 'producer_id', 'producer_request', 'pix_key', 'asaas_wallet_id',
         'asaas_customer_id', 'adult_access', 'adult_pin_hash', 'adult_since', 'status',
         'terms_accepted_at',
+    ];
+
+    /** Padrões iguais aos do banco, para o modelo recém-criado ter todos os atributos (modo strict). */
+    protected $attributes = [
+        'role' => 'participant',
+        'status' => 'active',
+        'adult_access' => false,
+        'producer_request' => false,
+        'cpf' => null,
+        'birth_date' => null,
+        'phone' => null,
+        'city_id' => null,
+        'invited_by' => null,
+        'producer_id' => null,
+        'pix_key' => null,
+        'asaas_wallet_id' => null,
+        'asaas_customer_id' => null,
+        'adult_pin_hash' => null,
+        'adult_since' => null,
+        'email_verified_at' => null,
+        'terms_accepted_at' => null,
     ];
 
     protected $hidden = [
