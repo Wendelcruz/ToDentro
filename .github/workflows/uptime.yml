@@ -1,0 +1,34 @@
+name: uptime
+
+# Confere se o site está no ar a cada 15 minutos.
+# Se falhar, o GitHub avisa por e-mail quem é dono do repositório.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Site e aplicação respondem
+        run: |
+          set -e
+          for url in https://todentroeventos.tech/up https://todentroeventos.tech/; do
+            ok=0
+            for i in 1 2 3; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)
+              echo "$url -> $code"
+              if [ "$code" = "200" ]; then ok=1; break; fi
+              sleep 20
+            done
+            [ "$ok" = "1" ] || { echo "::error::$url fora do ar (HTTP $code)"; exit 1; }
+          done
+
+      - name: Certificado SSL válido por mais de 14 dias
+        run: |
+          end=$(echo | openssl s_client -servername todentroeventos.tech -connect todentroeventos.tech:443 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)
+          days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
+          echo "SSL vence em $days dias ($end)"
+          [ "$days" -gt 14 ] || { echo "::error::Certificado SSL vence em $days dias"; exit 1; }

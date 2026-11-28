@@ -80,6 +80,14 @@ class PublicPagesTest extends TestCase
             ->assertRedirect($ev->publicUrl());
     }
 
+    public function test_branded_error_pages(): void
+    {
+        $this->get('/nao-existe')->assertNotFound()->assertInertia(fn (Assert $p) => $p->component('Error')->where('status', 404));
+        $this->actingAs(User::factory()->create())->get('/admin')->assertForbidden()
+            ->assertInertia(fn (Assert $p) => $p->component('Error')->where('status', 403));
+        $this->getJson('/nao-existe')->assertNotFound()->assertJsonStructure(['message']);
+    }
+
     public function test_legal_pages(): void
     {
         $this->get('/termos')->assertOk();
