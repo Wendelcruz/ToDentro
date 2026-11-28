@@ -13,6 +13,18 @@ const open = ref(false);
 
 const links = computed(() => {
     const items: { label: string; href: string; active: boolean }[] = [{ label: 'Eventos', href: route('home'), active: route().current('home') }];
+    const role = user.value?.role;
+    if (role === 'staff') {
+        items.push({ label: 'Portaria', href: route('checkin.index'), active: route().current('checkin.*') });
+        return items;
+    }
+    if (role === 'producer' || role === 'admin') {
+        items.push({
+            label: role === 'admin' ? 'Admin' : 'Painel',
+            href: role === 'admin' ? route('admin.dashboard') : route('producer.dashboard'),
+            active: route().current('producer.*') || route().current('admin.*') || route().current('checkin.*'),
+        });
+    }
     if (user.value) {
         items.push({ label: 'Meus ingressos', href: route('tickets.index'), active: route().current('tickets.*') || route().current('orders.*') });
         if (user.value.adult_access || user.value.role === 'admin') {

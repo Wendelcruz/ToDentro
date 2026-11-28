@@ -37,7 +37,15 @@ class AuthenticatedSessionController extends Controller
             return to_route('adult.gate');
         }
 
-        return redirect()->intended(route('home', absolute: false));
+        // sem destino guardado, cada perfil cai na sua área
+        $home = match ($request->user()->role) {
+            'producer' => route('producer.dashboard', absolute: false),
+            'staff' => route('checkin.index', absolute: false),
+            'admin' => route('admin.dashboard', absolute: false),
+            default => route('home', absolute: false),
+        };
+
+        return redirect()->intended($home);
     }
 
     /**

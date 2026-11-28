@@ -40,8 +40,8 @@ class CreateAdmin extends Command
             'city_id' => City::value('id'),
             'status' => 'active',
             'terms_accepted_at' => now(),
-            'email_verified_at' => now(),
         ]);
+        $user->forceFill(['email_verified_at' => $user->email_verified_at ?? now()])->save();
         $this->info("Administrador pronto: {$user->email}");
 
         return self::SUCCESS;

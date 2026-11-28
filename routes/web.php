@@ -84,4 +84,5 @@ Route::middleware('auth')->group(function () {
     Route::get('privado/evento/{ref}', [EventController::class, 'showAdult'])->name('adult.event');
 });
 
+require __DIR__.'/panel.php';
 require __DIR__.'/auth.php';
