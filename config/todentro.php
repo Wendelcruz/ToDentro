@@ -12,14 +12,12 @@ return [
         'min_cents' => (int) env('TODENTRO_FEE_MIN_CENTS', 250),  // mínimo por ingresso (R$ 2,50)
     ],
 
-    // Dias após o fim do evento para liberar o caixa ao produtor
-    'release_days' => (int) env('TODENTRO_RELEASE_DAYS', 2),
-
     // Minutos que um pedido pendente segura o ingresso
     'reserve_minutes' => (int) env('TODENTRO_RESERVE_MINUTES', 30),
 
-    // Prazo de arrependimento (CDC art. 49)
-    'refund_days' => (int) env('TODENTRO_REFUND_DAYS', 7),
+    // Desistência pelo cliente: até X dias após a compra e nunca no dia do evento.
+    // O produtor pode sacar a qualquer momento o valor de pedidos fora desse prazo.
+    'refund_days' => (int) env('TODENTRO_REFUND_DAYS', 3),
 
     // Área +18: fecha sozinha após X minutos sem uso
     'adult_idle_minutes' => (int) env('TODENTRO_ADULT_IDLE_MINUTES', 30),

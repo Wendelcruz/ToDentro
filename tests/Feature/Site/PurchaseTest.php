@@ -25,12 +25,26 @@ class PurchaseTest extends TestCase
         config(['todentro.payments.gateway' => 'simulado']);
     }
 
+    public function test_purchase_requires_terms_acceptance_and_records_it(): void
+    {
+        $buyer = User::factory()->create();
+        $type = TicketType::factory()->create(['price_cents' => 0]);
+
+        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id])
+            ->assertSessionHasErrors('accept_terms');
+        $this->assertSame(0, Order::count());
+
+        $this->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id, 'accept_terms' => true])
+            ->assertSessionHasNoErrors();
+        $this->assertNotNull(Order::firstOrFail()->terms_accepted_at);
+    }
+
     public function test_full_purchase_with_test_payment(): void
     {
         $buyer = User::factory()->create();
         $type = TicketType::factory()->create();
 
-        $res = $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+        $res = $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
         $order = Order::firstOrFail();
         $res->assertRedirect(route('payments.test', $order));
         $this->assertSame('pending', $order->status);
@@ -58,7 +72,7 @@ class PurchaseTest extends TestCase
         $buyer = User::factory()->create();
         $type = TicketType::factory()->create(['price_cents' => 0]);
 
-        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id])
+        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id])
             ->assertRedirect(route('orders.show', Order::firstOrFail()));
         $this->assertSame('paid', Order::firstOrFail()->status);
     }
@@ -69,7 +83,7 @@ class PurchaseTest extends TestCase
         $ev = Event::factory()->create();
         $other = TicketType::factory()->create();
 
-        $this->actingAs($buyer)->post(route('orders.store', $ev), ['ticket_type_id' => $other->id])
+        $this->actingAs($buyer)->post(route('orders.store', $ev), ['accept_terms' => true, 'ticket_type_id' => $other->id])
             ->assertSessionHasErrors('ticket_type_id');
         $this->assertSame(0, Order::count());
     }
@@ -77,9 +91,9 @@ class PurchaseTest extends TestCase
     public function test_sold_out_is_rejected(): void
     {
         $type = TicketType::factory()->create(['quantity' => 1, 'price_cents' => 0]);
-        $this->actingAs(User::factory()->create())->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+        $this->actingAs(User::factory()->create())->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
 
-        $this->actingAs(User::factory()->create())->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id])
+        $this->actingAs(User::factory()->create())->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id])
             ->assertSessionHasErrors('ticket_type_id');
         $this->assertSame(1, Order::count());
     }
@@ -87,7 +101,7 @@ class PurchaseTest extends TestCase
     public function test_other_users_cannot_see_order_or_ticket(): void
     {
         $type = TicketType::factory()->create(['price_cents' => 0]);
-        $this->actingAs(User::factory()->create())->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+        $this->actingAs(User::factory()->create())->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
         $order = Order::firstOrFail();
         $code = $order->tickets()->value('code');
 
@@ -101,7 +115,7 @@ class PurchaseTest extends TestCase
     {
         $buyer = User::factory()->create();
         $type = TicketType::factory()->create();
-        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
         $order = Order::firstOrFail();
         $this->post(route('payments.test.confirm', $order));
 
@@ -117,10 +131,11 @@ class PurchaseTest extends TestCase
         $type = TicketType::factory()->kind('casal')->create(['event_id' => $ev->id, 'price_cents' => 0]);
         $this->actingAs($buyer)->withSession(['adult_until' => time() + 600]);
 
-        $this->post(route('orders.store', $ev), ['ticket_type_id' => $type->id])
+        $this->post(route('orders.store', $ev), ['accept_terms' => true, 'ticket_type_id' => $type->id])
             ->assertSessionHasErrors(['partner_name', 'partner_cpf', 'partner_adult']);
 
         $this->post(route('orders.store', $ev), [
+            'accept_terms' => true,
             'ticket_type_id' => $type->id,
             'holder_name' => 'Maria Comprador',
             'partner_name' => 'João Pereira',
@@ -134,7 +149,7 @@ class PurchaseTest extends TestCase
     {
         $buyer = User::factory()->create();
         $type = TicketType::factory()->create();
-        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
         $order = Order::firstOrFail();
 
         $this->app->instance(PaymentGateway::class, new AsaasGateway(['base_url' => 'x', 'api_key' => 'x', 'webhook_token' => 'x']));

@@ -10,6 +10,7 @@ use App\Notifications\OrderConfirmed;
 use App\Notifications\TicketsByEmail;
 use App\Payments\PaymentGateway;
 use App\Support\Br;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use RuntimeException;
@@ -89,6 +90,7 @@ class OrderService
                 'holder_name' => $details['holder_name'] ?? null,
                 'crs' => $details['crs'] ?? null,
                 'ticket_email' => $details['ticket_email'] ?? null,
+                'terms_accepted_at' => $details['terms_accepted_at'] ?? null,
                 'gateway' => $this->gateway->name(),
             ]);
         });
@@ -168,20 +170,32 @@ class OrderService
         });
     }
 
-    /** Direito de arrependimento: até X dias após a compra e antes do início do evento. */
+    /**
+     * Até quando o cliente pode desistir: X dias após o pagamento,
+     * mas nunca a partir da 0h do dia do evento.
+     */
+    public static function refundDeadline(Order $order): ?Carbon
+    {
+        if (! $order->paid_at) {
+            return null;
+        }
+        $byPurchase = $order->paid_at->copy()->addDays((int) config('todentro.refund_days'));
+        $eventDay = $order->event->starts_at->copy()->startOfDay();
+
+        return $byPurchase->lt($eventDay) ? $byPurchase : $eventDay;
+    }
+
+    /** Desistência pelo cliente (dentro do prazo, sem entrada registrada). */
     public function refundable(Order $order): bool
     {
         if ($order->status !== 'paid' || ! $order->paid_at) {
             return false;
         }
-        if ($order->event->starts_at->isPast()) {
-            return false;
-        }
-        if ($order->tickets()->whereNotNull('checked_in_at')->exists()) {
+        if (now()->gte(self::refundDeadline($order))) {
             return false;
         }
 
-        return now()->lte($order->paid_at->copy()->addDays((int) config('todentro.refund_days')));
+        return ! $order->tickets()->whereNotNull('checked_in_at')->exists();
     }
 
     public function refund(Order $order): void

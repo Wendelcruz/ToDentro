@@ -23,7 +23,7 @@ class CheckinTest extends TestCase
         Notification::fake();
         $type = TicketType::factory()->create(['price_cents' => 0]);
         $buyer = User::factory()->create(['name' => 'Carlos Lima', 'cpf' => '52998224725']);
-        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
         $this->ticket = Order::firstOrFail()->tickets()->firstOrFail();
     }
 

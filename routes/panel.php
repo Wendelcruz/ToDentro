@@ -18,6 +18,7 @@ Route::middleware(['auth', 'role:producer,admin'])->prefix('produtor')->name('pr
     Route::post('eventos/{event}/status', [Producer\EventController::class, 'status'])->name('events.status');
 
     Route::post('eventos/{event}/ingressos', [Producer\TicketTypeController::class, 'store'])->name('ticket-types.store');
+    Route::post('eventos/{event}/ingressos-prive', [Producer\TicketTypeController::class, 'storeAdultSet'])->name('ticket-types.adult-set');
     Route::post('ingressos/{ticketType}', [Producer\TicketTypeController::class, 'update'])->name('ticket-types.update');
 
     Route::post('eventos/{event}/fotos', [Producer\PhotoController::class, 'store'])->name('photos.store');

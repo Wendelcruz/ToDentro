@@ -107,7 +107,7 @@ class ProducerTest extends TestCase
     {
         Notification::fake();
         $type = TicketType::factory()->create(['price_cents' => 5000, 'quantity' => 10]);
-        $this->actingAs(User::factory()->create())->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+        $this->actingAs(User::factory()->create())->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
 
         $this->actingAs($type->event->producer);
         $this->post(route('producer.ticket-types.update', $type), ['name' => 'Inteira', 'price' => '10', 'quantity' => 0])->assertSessionHasErrors('quantity');
@@ -125,7 +125,7 @@ class ProducerTest extends TestCase
         Notification::fake();
         $type = TicketType::factory()->create();
         foreach (range(1, 2) as $_) {
-            $this->actingAs(User::factory()->create())->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+            $this->actingAs(User::factory()->create())->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
             $this->post(route('payments.test.confirm', Order::latest('id')->first()));
         }
         $this->actingAs($type->event->producer);
@@ -144,7 +144,7 @@ class ProducerTest extends TestCase
         Notification::fake();
         $type = TicketType::factory()->create(['price_cents' => 0]);
         $buyer = User::factory()->create();
-        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
 
         $this->actingAs($type->event->producer)->post(route('producer.announcements.store', $type->event), ['body' => 'Portões abrem às 20h', 'email' => true]);
         Notification::assertSentTo($buyer, EventAnnouncement::class);
@@ -170,18 +170,18 @@ class ProducerTest extends TestCase
         Notification::fake();
         $type = TicketType::factory()->create(['price_cents' => 0]);
         $buyer = User::factory()->create(['name' => 'Ana Souza']);
-        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
 
         $res = $this->actingAs($type->event->producer)->get(route('producer.events.csv', $type->event));
         $res->assertOk();
         $this->assertStringContainsString('Ana Souza', $res->streamedContent());
     }
 
-    public function test_payout_only_after_release_with_pix_and_once(): void
+    public function test_payout_anytime_only_for_orders_out_of_refund_window(): void
     {
         Notification::fake();
         $type = TicketType::factory()->create(['price_cents' => 10000]);
-        $this->actingAs(User::factory()->create())->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+        $this->actingAs(User::factory()->create())->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
         $this->post(route('payments.test.confirm', Order::firstOrFail()));
         $ev = $type->event;
         $this->actingAs($ev->producer);
@@ -189,8 +189,8 @@ class ProducerTest extends TestCase
         $this->post(route('producer.payouts.store', $ev))->assertRedirect(route('producer.finance'));
         $this->post(route('producer.finance.pix'), ['pix_key' => 'pix@produtor.com']);
 
-        $this->post(route('producer.payouts.store', $ev))->assertSessionHas('error'); // caixa ainda não liberado
-        $ev->update(['starts_at' => now()->subDays(5), 'ends_at' => now()->subDays(4)]);
+        $this->post(route('producer.payouts.store', $ev))->assertSessionHas('error'); // pedido ainda no prazo de desistência
+        $this->travelTo(now()->addDays(4)); // passou o prazo de desistência; o evento ainda não aconteceu
 
         $this->post(route('producer.payouts.store', $ev))->assertSessionHas('success');
         $this->post(route('producer.payouts.store', $ev))->assertSessionHas('error'); // saldo já pedido
@@ -218,5 +218,32 @@ class ProducerTest extends TestCase
     {
         $p = User::factory()->producer()->create();
         $this->post('/entrar', ['email' => $p->email, 'password' => 'password'])->assertRedirect(route('producer.dashboard'));
+    }
+
+    public function test_prive_types_with_quantity_each_in_one_step(): void
+    {
+        $ev = Event::factory()->adult()->create();
+        $this->actingAs($ev->producer);
+
+        $this->post(route('producer.ticket-types.adult-set', $ev), ['types' => [
+            'casal' => ['price' => '0', 'quantity' => 0], 'solteiro' => ['price' => '', 'quantity' => 0], 'solteira' => ['price' => '', 'quantity' => 0],
+        ]])->assertSessionHasErrors('types');
+
+        $this->post(route('producer.ticket-types.adult-set', $ev), ['lot' => 'Promocional', 'types' => [
+            'casal' => ['price' => '150,00', 'quantity' => 40],
+            'solteiro' => ['price' => '90', 'quantity' => 0], // não vende
+            'solteira' => ['price' => '30,00', 'quantity' => 60],
+        ]])->assertSessionHasNoErrors();
+
+        $types = $ev->ticketTypes()->get()->keyBy('kind');
+        $this->assertSame(['casal', 'solteira'], $types->keys()->sort()->values()->all());
+        $this->assertSame(40, $types['casal']->quantity);
+        $this->assertSame(15000, $types['casal']->price_cents);
+        $this->assertSame(60, $types['solteira']->quantity);
+        $this->assertSame('Promocional', $types['solteira']->name);
+
+        // evento geral não usa este atalho
+        $general = Event::factory()->create(['producer_id' => $ev->producer_id]);
+        $this->post(route('producer.ticket-types.adult-set', $general), ['types' => []])->assertStatus(422);
     }
 }

@@ -11,13 +11,14 @@ class Order extends Model
     protected $fillable = [
         'user_id', 'event_id', 'ticket_type_id', 'status', 'price_cents', 'fee_cents',
         'total_cents', 'producer_cents', 'partner_name', 'partner_cpf', 'gateway',
-        'gateway_ref', 'pay_url', 'split', 'paid_at', 'refunded_at', 'holder_name', 'crs', 'ticket_email',
+        'gateway_ref', 'pay_url', 'split', 'paid_at', 'refunded_at', 'holder_name', 'crs', 'ticket_email', 'terms_accepted_at',
     ];
 
     protected $attributes = [
         'holder_name' => null,
         'crs' => null,
         'ticket_email' => null,
+        'terms_accepted_at' => null,
     ];
 
     protected function casts(): array
@@ -30,6 +31,7 @@ class Order extends Model
             'split' => 'boolean',
             'paid_at' => 'datetime',
             'refunded_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
         ];
     }
 

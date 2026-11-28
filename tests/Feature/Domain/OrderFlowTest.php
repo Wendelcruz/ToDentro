@@ -126,20 +126,33 @@ class OrderFlowTest extends TestCase
         $this->assertNull($order->gateway_ref);
     }
 
-    public function test_refund_window_follows_cdc_rules(): void
+    public function test_refund_window_three_days_and_never_on_event_day(): void
     {
+        config(['todentro.refund_days' => 3]);
+        $this->travelTo('2027-03-01 10:00:00'); // segunda
         $type = TicketType::factory()->create();
-        $order = $this->orders->create(User::factory()->create(), $type->event, $type);
+        $type->event->update(['starts_at' => '2027-03-10 22:00:00', 'ends_at' => '2027-03-11 04:00:00']);
+        $order = $this->orders->create(User::factory()->create(), $type->event->refresh(), $type);
         $this->assertFalse($this->orders->refundable($order)); // pendente
 
         $this->orders->markPaid($order);
         $order->refresh();
         $this->assertTrue($this->orders->refundable($order));
+        $this->assertSame('2027-03-04 10:00:00', OrderService::refundDeadline($order)->format('Y-m-d H:i:s'));
 
-        $order->update(['paid_at' => now()->subDays(8)]);
+        $this->travelTo('2027-03-04 10:00:01'); // passou dos 3 dias
         $this->assertFalse($this->orders->refundable($order->refresh()));
 
+        // comprou 2 dias antes do evento: o prazo acaba à 0h do dia do evento
+        $this->travelTo('2027-03-08 15:00:00');
         $order->update(['paid_at' => now()]);
+        $this->assertSame('2027-03-10 00:00:00', OrderService::refundDeadline($order->refresh())->format('Y-m-d H:i:s'));
+        $this->assertTrue($this->orders->refundable($order));
+        $this->travelTo('2027-03-10 08:00:00'); // dia do evento
+        $this->assertFalse($this->orders->refundable($order->refresh()));
+
+        // ingresso já usado nunca é reembolsável
+        $this->travelTo('2027-03-08 16:00:00');
         $order->tickets()->update(['checked_in_at' => now()]);
         $this->assertFalse($this->orders->refundable($order->refresh()));
     }
@@ -157,24 +170,34 @@ class OrderFlowTest extends TestCase
         $this->assertSame([$order->id], $this->app->make(PaymentGateway::class)->refunded);
     }
 
-    public function test_event_cash_and_release(): void
+    public function test_event_cash_releases_only_orders_out_of_refund_window(): void
     {
+        config(['todentro.refund_days' => 3]);
+        $this->travelTo('2027-03-01 10:00:00');
         $type = TicketType::factory()->create(['price_cents' => 10000]);
         $event = $type->event;
-        foreach (range(1, 2) as $_) {
-            $this->orders->markPaid($this->orders->create(User::factory()->create(), $event, $type));
-        }
-        Payout::create(['event_id' => $event->id, 'producer_id' => $event->producer_id, 'amount_cents' => 5000, 'pix_key' => 'x', 'status' => 'requested']);
+        $event->update(['starts_at' => '2027-03-20 22:00:00', 'ends_at' => '2027-03-21 04:00:00']);
+        $event->refresh();
+        $old = $this->orders->create(User::factory()->create(), $event, $type);
+        $this->orders->markPaid($old);
+
+        $this->travelTo('2027-03-05 10:00:00'); // o 1º pedido já saiu do prazo; o 2º está dentro
+        $this->orders->markPaid($this->orders->create(User::factory()->create(), $event, $type));
+        Payout::create(['event_id' => $event->id, 'producer_id' => $event->producer_id, 'amount_cents' => 4000, 'pix_key' => 'x', 'status' => 'requested']);
 
         $cash = EventCash::for($event);
         $this->assertSame(22000, $cash['gross']);
         $this->assertSame(2000, $cash['fees']);
         $this->assertSame(20000, $cash['held']);
-        $this->assertSame(15000, $cash['available']);
-        $this->assertFalse($cash['released']);
+        $this->assertSame(10000, $cash['pending']);
+        $this->assertSame(6000, $cash['available']); // 10.000 livres − 4.000 já pedidos
+        $this->assertSame('2027-03-08 10:00:00', date('Y-m-d H:i:s', strtotime($cash['next_release'])));
 
-        $event->update(['starts_at' => now()->subDays(4), 'ends_at' => now()->subDays(3)]);
-        $this->assertTrue(EventCash::for($event->refresh())['released']);
+        // no dia do evento nada mais pode ser cancelado: tudo fica livre
+        $this->travelTo('2027-03-20 09:00:00');
+        $cash = EventCash::for($event);
+        $this->assertSame(0, $cash['pending']);
+        $this->assertSame(16000, $cash['available']);
     }
 
     public function test_pin_rules(): void

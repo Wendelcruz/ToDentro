@@ -52,7 +52,7 @@ class TicketController extends Controller
                 'status' => $o->status,
                 'pay_url' => $o->status === 'pending' ? $o->pay_url : null,
                 'refundable' => $this->orders->refundable($o),
-                'refund_until' => $o->paid_at?->copy()->addDays((int) config('todentro.refund_days'))->toIso8601String(),
+                'refund_until' => OrderService::refundDeadline($o)?->toIso8601String(),
                 'event' => [
                     'title' => $o->event->title,
                     'url' => $o->event->publicUrl(),

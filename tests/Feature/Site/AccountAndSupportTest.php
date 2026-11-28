@@ -51,7 +51,7 @@ class AccountAndSupportTest extends TestCase
         Notification::fake();
         $u = User::factory()->create();
         $type = TicketType::factory()->create(['price_cents' => 0]);
-        $this->actingAs($u)->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+        $this->actingAs($u)->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
 
         $this->delete(route('account.destroy'), ['password' => 'password'])->assertSessionHas('error');
         $this->assertSame('active', $u->fresh()->status);
@@ -87,7 +87,7 @@ class AccountAndSupportTest extends TestCase
         Notification::fake();
         $type = TicketType::factory()->create(['price_cents' => 0]);
         $buyer = User::factory()->create();
-        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
         $this->post(route('support.store'), ['subject' => 'Sobre o evento', 'body' => 'Oi', 'event_id' => $type->event_id]);
         $thread = SupportThread::firstOrFail();
         $this->assertSame($type->event_id, $thread->event_id);

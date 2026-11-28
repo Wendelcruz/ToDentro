@@ -64,6 +64,7 @@ const form = useForm({
     holder_name: page.props.auth.user?.name ?? '',
     crs: '',
     ticket_email: '',
+    accept_terms: false,
 });
 const selected = computed(() => props.types.find((t) => t.id === form.ticket_type_id) ?? null);
 const isCouple = computed(() => selected.value?.kind === 'casal');
@@ -351,17 +352,28 @@ const prettyLink = (l: string) => l.replace(/^https?:\/\/(www\.)?/, '');
                                     </div>
                                 </dl>
 
+                                <div v-if="selected" class="rounded-lg border border-warn/40 bg-warn/5 p-3">
+                                    <label class="flex items-start gap-2 text-sm">
+                                        <input v-model="form.accept_terms" type="checkbox" class="mt-1 shrink-0" required />
+                                        <span>
+                                            Estou ciente de que o valor do ingresso é usado pelo produtor para a realização do evento e de que posso
+                                            desistir da compra em até <strong>{{ refundDays }} dias</strong> após o pagamento, exceto no dia do
+                                            evento. Depois desse prazo não há reembolso.
+                                        </span>
+                                    </label>
+                                    <InputError :message="form.errors.accept_terms" />
+                                </div>
+
                                 <button
                                     type="submit"
-                                    :disabled="!form.ticket_type_id || form.processing"
+                                    :disabled="!form.ticket_type_id || !form.accept_terms || form.processing"
                                     class="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-3 font-medium text-primary-foreground disabled:opacity-50"
                                 >
                                     <LoaderCircle v-if="form.processing" class="h-4 w-4 animate-spin" />
                                     Comprar
                                 </button>
                                 <p class="text-center text-xs text-muted-foreground">
-                                    Pague com Pix, cartão de crédito ou débito em ambiente seguro. Desistência em até {{ refundDays }} dias com
-                                    reembolso total.
+                                    Pague com Pix, cartão de crédito ou débito em ambiente seguro.
                                 </p>
                             </template>
                         </form>

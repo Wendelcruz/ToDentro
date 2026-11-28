@@ -51,6 +51,47 @@ class TicketTypeController extends ProducerController
         return to_route('producer.events.show', [$event, 'aba' => 'ingressos'])->with('success', $type->label().' adicionado.');
     }
 
+    /** Privê: cadastra Casal, Solteiro e Solteira de uma vez (quantidade 0 = não vender esse tipo). */
+    public function storeAdultSet(Request $request, Event $event): RedirectResponse
+    {
+        $this->authorizeEvent($request, $event);
+        abort_unless($event->adult && $event->status !== 'cancelled', 422);
+
+        $kinds = array_keys(Catalog::ADULT_KINDS);
+        $rows = [];
+        foreach ($kinds as $k) {
+            $rows[$k] = [
+                'price_cents' => Br::parseMoney($request->input("types.$k.price")),
+                'quantity' => (int) $request->input("types.$k.quantity"),
+            ];
+        }
+        $request->merge(['set' => $rows]);
+        $request->validate([
+            'set.*.price_cents' => ['integer', 'min:0', 'max:10000000'],
+            'set.*.quantity' => ['integer', 'min:0', 'max:100000'],
+        ]);
+        $selling = array_filter($rows, fn ($r) => $r['quantity'] > 0);
+        if (! $selling) {
+            return back()->withErrors(['types' => 'Informe a quantidade de pelo menos um tipo de ingresso.']);
+        }
+
+        $sort = $event->ticketTypes()->count();
+        foreach ($selling as $kind => $r) {
+            $event->ticketTypes()->create([
+                'kind' => $kind,
+                'name' => trim((string) $request->input('lot')) ?: '1º lote',
+                'price_cents' => $r['price_cents'],
+                'quantity' => $r['quantity'],
+                'color' => null,
+                'active' => true,
+                'sort' => $sort++,
+            ]);
+        }
+
+        return to_route('producer.events.show', [$event, 'aba' => 'ingressos'])
+            ->with('success', count($selling).' tipo(s) de ingresso cadastrado(s).');
+    }
+
     public function update(Request $request, TicketType $ticketType): RedirectResponse
     {
         $event = $ticketType->event;

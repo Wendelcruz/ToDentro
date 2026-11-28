@@ -27,9 +27,7 @@ class DashboardController extends ProducerController
             $cash = EventCash::for($e);
             $totals['gross'] += $cash['gross'];
             $totals['producer'] += $cash['producer'];
-            if ($cash['released']) {
-                $totals['available'] += $cash['available'];
-            }
+            $totals['available'] += $cash['available'];
 
             return [
                 'id' => $e->id,

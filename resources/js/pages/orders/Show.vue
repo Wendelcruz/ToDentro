@@ -21,6 +21,7 @@ const props = defineProps<{
     };
     event: { title: string; url: string; starts_at: string; adult: boolean; group_url: string | null };
     refundable: boolean;
+    refundUntil: string | null;
     refundDays: number;
 }>();
 
@@ -126,7 +127,8 @@ function cancel() {
 
             <div v-if="order.status === 'pending' || refundable" class="space-y-2 rounded-xl border border-destructive/30 p-5">
                 <p v-if="refundable" class="text-sm text-muted-foreground">
-                    Você pode desistir em até {{ refundDays }} dias após a compra, antes do evento, com reembolso integral (incluindo a taxa).
+                    Você pode desistir até <strong>{{ refundUntil ? dateTime(refundUntil) : '' }}</strong> ({{ refundDays }} dias após a compra,
+                    exceto no dia do evento), com reembolso integral, incluindo a taxa.
                 </p>
                 <button
                     class="w-full rounded-lg border border-destructive/50 py-2.5 text-sm font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50 sm:w-auto sm:px-5"

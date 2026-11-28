@@ -166,6 +166,7 @@ class EventController extends ProducerController
             'cash' => EventCash::for($event),
             'payouts' => Payout::where('event_id', $event->id)->latest('id')->get(['id', 'amount_cents', 'status', 'note', 'created_at', 'paid_at']),
             'hasPix' => (bool) $event->producer->pix_key,
+            'refundDays' => (int) config('todentro.refund_days'),
             'generalColors' => Catalog::GENERAL_COLORS,
             'adultKinds' => Catalog::ADULT_KINDS,
         ]);

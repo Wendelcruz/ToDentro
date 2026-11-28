@@ -106,7 +106,7 @@ class AdultAreaTest extends TestCase
 
         $this->get(route('adult.event', $ev->ref()))->assertInertia(fn (Assert $p) => $p->where('event.address', null));
 
-        $this->post(route('orders.store', $ev), ['ticket_type_id' => $type->id, 'holder_name' => 'Fulano de Tal']);
+        $this->post(route('orders.store', $ev), ['accept_terms' => true, 'ticket_type_id' => $type->id, 'holder_name' => 'Fulano de Tal']);
         $this->get(route('adult.event', $ev->ref()))->assertInertia(fn (Assert $p) => $p->where('event.address', 'Rua Discreta, 7'));
     }
 
@@ -116,7 +116,7 @@ class AdultAreaTest extends TestCase
         $u = User::factory()->adult()->create();
         $type = TicketType::factory()->kind('solteiro')->create(['event_id' => Event::factory()->adult(), 'price_cents' => 0]);
         $this->actingAs($u)->withSession(['adult_until' => time() + 600])
-            ->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id, 'holder_name' => 'Fulano de Tal']);
+            ->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id, 'holder_name' => 'Fulano de Tal']);
         $this->assertSame('paid', Order::firstOrFail()->status);
 
         $this->withSession(['adult_until' => 0])->get(route('tickets.index'))

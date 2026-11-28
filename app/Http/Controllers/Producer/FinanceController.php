@@ -22,7 +22,7 @@ class FinanceController extends ProducerController
         return Inertia::render('producer/Finance', [
             'pixKey' => $u->pix_key,
             'split' => (bool) $u->asaas_wallet_id,
-            'releaseDays' => (int) config('todentro.release_days'),
+            'refundDays' => (int) config('todentro.refund_days'),
             'payouts' => Payout::with('event:id,title')->where('producer_id', $u->id)->latest('id')->get()
                 ->map(fn (Payout $p) => [
                     'id' => $p->id,
@@ -57,11 +57,12 @@ class FinanceController extends ProducerController
         return Cache::lock('payout:'.$event->id, 10)->block(5, function () use ($event, $producer) {
             $cash = EventCash::for($event);
             $back = to_route('producer.events.show', [$event, 'aba' => 'caixa']);
-            if (! $cash['released']) {
-                return $back->with('error', 'O caixa deste evento é liberado em '.Carbon::parse($cash['release_at'])->format('d/m/Y H:i').'.');
-            }
             if ($cash['available'] <= 0) {
-                return $back->with('error', 'Não há saldo disponível para repasse.');
+                $msg = $cash['pending'] > 0 && $cash['next_release']
+                    ? 'Ainda não há saldo livre: os pedidos estão no prazo de desistência. O próximo valor é liberado em '.Carbon::parse($cash['next_release'])->format('d/m/Y H:i').'.'
+                    : 'Não há saldo disponível para repasse.';
+
+                return $back->with('error', $msg);
             }
             Payout::create([
                 'event_id' => $event->id,

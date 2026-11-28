@@ -77,7 +77,9 @@ class OrderController extends Controller
                 default => ['nullable'],
             },
             'ticket_email' => ['nullable', 'email', 'max:190'],
+            'accept_terms' => ['accepted'],
         ], [
+            'accept_terms.accepted' => 'Para comprar, confirme que está ciente das condições do ingresso.',
             'holder_name.*' => 'Informe o nome completo de quem vai usar o ingresso.',
             'crs.required' => 'Este evento exige o número do seu CRS.',
             'crs.digits_between' => 'O CRS deve ter só números.',
@@ -87,6 +89,7 @@ class OrderController extends Controller
             'holder_name' => $event->adult ? $extra['holder_name'] : null,
             'crs' => $crsMode !== 'off' ? (($extra['crs'] ?? '') ?: null) : null,
             'ticket_email' => ($extra['ticket_email'] ?? '') ?: null,
+            'terms_accepted_at' => now(),
         ];
 
         try {
@@ -146,6 +149,7 @@ class OrderController extends Controller
                 'group_url' => $order->status === 'paid' ? $order->event->whatsapp_group_url : null,
             ],
             'refundable' => $this->orders->refundable($order),
+            'refundUntil' => OrderService::refundDeadline($order)?->toIso8601String(),
             'refundDays' => (int) config('todentro.refund_days'),
         ]);
     }

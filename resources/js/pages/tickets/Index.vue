@@ -132,7 +132,7 @@ function refund(o: OrderItem) {
                                     <Undo2 class="h-4 w-4" /> Desistir da compra
                                 </button>
                                 <span v-if="o.refund_until" class="text-xs text-muted-foreground">
-                                    Reembolso integral até {{ dateTime(o.refund_until).slice(0, 10) }}
+                                    Pode desistir até {{ dateTime(o.refund_until) }}
                                 </span>
                             </div>
                         </div>

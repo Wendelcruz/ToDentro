@@ -66,11 +66,12 @@ const props = defineProps<{
         payouts: number;
         paid_out: number;
         available: number;
-        release_at: string;
-        released: boolean;
+        pending: number;
+        next_release: string | null;
     };
     payouts: { id: number; amount_cents: number; status: string; note: string | null; created_at: string; paid_at: string | null }[];
     hasPix: boolean;
+    refundDays: number;
     generalColors: Record<string, string>;
     adultKinds: Record<string, { label: string; color: string; people: number }>;
 }>();
@@ -111,6 +112,17 @@ const typeForm = useForm({
 });
 function addType() {
     typeForm.post(route('producer.ticket-types.store', props.event.id), { preserveScroll: true, onSuccess: () => typeForm.reset('name', 'price') });
+}
+// Privê: os três tipos de uma vez, cada um com a sua quantidade
+const adultSet = useForm({
+    lot: '1º lote',
+    types: Object.fromEntries(Object.keys(props.adultKinds).map((k) => [k, { price: '', quantity: 0 }])) as Record<
+        string,
+        { price: string; quantity: number }
+    >,
+});
+function saveAdultSet() {
+    adultSet.post(route('producer.ticket-types.adult-set', props.event.id), { preserveScroll: true });
 }
 const editing = ref<number | null>(null);
 const editForm = useForm({ name: '', price: '', quantity: 0 });
@@ -346,7 +358,42 @@ const input = 'mt-1 h-10 w-full rounded-md border bg-background px-3';
                 </div>
             </div>
 
-            <form v-if="!cancelled" class="space-y-4 rounded-xl border bg-card p-5" @submit.prevent="addType">
+            <form
+                v-if="!cancelled && event.adult && !types.length"
+                class="space-y-4 rounded-xl border border-adult/40 bg-card p-5"
+                @submit.prevent="saveAdultSet"
+            >
+                <h2 class="font-semibold">Ingressos do Privê</h2>
+                <p class="text-sm text-muted-foreground">
+                    Defina o preço e a quantidade de cada tipo. Deixe a quantidade em 0 para não vender aquele tipo. O ingresso Casal vale para 2
+                    pessoas.
+                </p>
+                <div class="space-y-3">
+                    <div v-for="(k, key) in adultKinds" :key="key" class="grid grid-cols-[1fr_7rem_6rem] items-end gap-3">
+                        <span class="flex items-center gap-2 pb-2 font-medium">
+                            <i class="h-3 w-3 rounded-full" :style="{ background: k.color }" /> {{ k.label }}
+                        </span>
+                        <label class="block text-xs text-muted-foreground">
+                            Preço (R$)
+                            <input v-model="adultSet.types[key].price" :class="input" inputmode="decimal" placeholder="0,00" />
+                        </label>
+                        <label class="block text-xs text-muted-foreground">
+                            Quantidade
+                            <input v-model.number="adultSet.types[key].quantity" type="number" min="0" :class="input" />
+                        </label>
+                    </div>
+                </div>
+                <label class="block text-sm">
+                    Nome do lote
+                    <input v-model="adultSet.lot" :class="input" maxlength="80" />
+                </label>
+                <InputError :message="(adultSet.errors as Record<string, string>).types" />
+                <button :disabled="adultSet.processing" class="rounded-lg bg-adult px-5 py-2.5 font-medium text-white disabled:opacity-50">
+                    Salvar ingressos
+                </button>
+            </form>
+
+            <form v-else-if="!cancelled" class="space-y-4 rounded-xl border bg-card p-5" @submit.prevent="addType">
                 <h2 class="font-semibold">Adicionar ingresso</h2>
                 <div v-if="event.adult" class="flex flex-wrap gap-2">
                     <label
@@ -522,12 +569,16 @@ const input = 'mt-1 h-10 w-full rounded-md border bg-background px-3';
                         <dt class="text-muted-foreground">Já recebido direto (split Asaas)</dt>
                         <dd>− {{ money(cash.split_paid) }}</dd>
                     </div>
+                    <div v-if="cash.pending" class="flex justify-between">
+                        <dt class="text-muted-foreground">Em prazo de desistência do cliente</dt>
+                        <dd>− {{ money(cash.pending) }}</dd>
+                    </div>
                     <div v-if="cash.payouts" class="flex justify-between">
                         <dt class="text-muted-foreground">Repasses solicitados/pagos</dt>
                         <dd>− {{ money(cash.payouts) }}</dd>
                     </div>
                     <div class="flex justify-between border-t pt-2 text-base font-semibold">
-                        <dt>Disponível</dt>
+                        <dt>Disponível para saque agora</dt>
                         <dd class="text-ok">{{ money(cash.available) }}</dd>
                     </div>
                     <div v-if="cash.refunded" class="flex justify-between text-xs">
@@ -536,10 +587,11 @@ const input = 'mt-1 h-10 w-full rounded-md border bg-background px-3';
                     </div>
                 </dl>
                 <div class="mt-5 border-t pt-4">
-                    <p v-if="!cash.released" class="text-sm text-muted-foreground">
-                        O caixa é liberado em {{ dateTime(cash.release_at) }} (2 dias após o fim do evento).
+                    <p v-if="cash.pending && cash.next_release" class="mb-3 text-sm text-muted-foreground">
+                        Você pode sacar a qualquer momento. Valores de pedidos ainda no prazo de desistência do cliente ({{ refundDays }} dias após a
+                        compra, até a véspera do evento) são liberados aos poucos; o próximo em {{ dateTime(cash.next_release) }}.
                     </p>
-                    <p v-else-if="!hasPix" class="text-sm">
+                    <p v-if="!hasPix" class="text-sm">
                         Cadastre sua chave Pix em <Link :href="route('producer.finance')" class="text-primary hover:underline">Financeiro</Link> para
                         pedir o repasse.
                     </p>

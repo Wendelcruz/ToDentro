@@ -38,7 +38,7 @@ class PriveExtrasTest extends TestCase
     private function buy(TicketType $type, array $data = [])
     {
         return $this->actingAs($this->buyer)->withSession(['adult_until' => time() + 600])
-            ->post(route('orders.store', $type->event_id), array_merge(['ticket_type_id' => $type->id], $data));
+            ->post(route('orders.store', $type->event_id), array_merge(['accept_terms' => true, 'ticket_type_id' => $type->id], $data));
     }
 
     public function test_prive_requires_holder_name_and_uses_it_on_ticket(): void
@@ -77,7 +77,7 @@ class PriveExtrasTest extends TestCase
 
         // evento geral ignora CRS mesmo que configurado
         $general = TicketType::factory()->create(['price_cents' => 0, 'event_id' => Event::factory()->create(['crs_mode' => 'required'])]);
-        $this->actingAs($this->buyer)->post(route('orders.store', $general->event_id), ['ticket_type_id' => $general->id, 'crs' => '999'])
+        $this->actingAs($this->buyer)->post(route('orders.store', $general->event_id), ['accept_terms' => true, 'ticket_type_id' => $general->id, 'crs' => '999'])
             ->assertSessionHasNoErrors();
         $this->assertNull(Order::where('event_id', $general->event_id)->value('crs'));
     }
@@ -115,7 +115,7 @@ class PriveExtrasTest extends TestCase
 
         $this->actingAs($this->buyer)->get($url)
             ->assertInertia(fn (Assert $p) => $p->where('event.has_group', true)->where('event.group_url', null));
-        $this->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+        $this->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
         $this->get($url)->assertInertia(fn (Assert $p) => $p->where('event.group_url', 'https://chat.whatsapp.com/AbC123'));
         $this->get(route('tickets.index'))->assertInertia(fn (Assert $p) => $p->where('orders.0.event.group_url', 'https://chat.whatsapp.com/AbC123'));
     }
@@ -142,7 +142,7 @@ class PriveExtrasTest extends TestCase
     public function test_wallet_routes_hidden_until_configured(): void
     {
         $type = TicketType::factory()->create(['price_cents' => 0]);
-        $this->actingAs($this->buyer)->post(route('orders.store', $type->event_id), ['ticket_type_id' => $type->id]);
+        $this->actingAs($this->buyer)->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
         $code = Order::firstOrFail()->tickets()->value('code');
 
         $this->get(route('tickets.show', $code))->assertInertia(fn (Assert $p) => $p->where('wallet.apple', false)->where('wallet.google', false));

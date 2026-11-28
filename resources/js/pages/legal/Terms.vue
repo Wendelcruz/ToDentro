@@ -36,9 +36,10 @@ import { Head } from '@inertiajs/vue3';
 
             <h2>4. Cancelamento e reembolso</h2>
             <p>
-                Você pode desistir da compra em até 7 dias após o pagamento, desde que antes do início do evento e sem ter usado o ingresso, com
-                devolução integral do valor pago, incluindo a taxa de serviço (Código de Defesa do Consumidor, art. 49). Se o evento for cancelado, o
-                valor é devolvido integralmente.
+                Ao comprar, você declara estar ciente de que o valor do ingresso é utilizado pelo produtor para a realização do evento. Você pode
+                desistir da compra em até 3 dias após o pagamento, exceto no dia do evento e desde que o ingresso não tenha sido usado, com devolução
+                integral do valor pago, incluindo a taxa de serviço. Depois desse prazo não há reembolso, salvo se o evento for cancelado: nesse caso,
+                o valor é devolvido integralmente.
             </p>
 
             <h2>5. Ingresso e entrada</h2>

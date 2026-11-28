@@ -8,7 +8,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 const props = defineProps<{
     pixKey: string | null;
     split: boolean;
-    releaseDays: number;
+    refundDays: number;
     payouts: {
         id: number;
         event: string;
@@ -31,7 +31,7 @@ const form = useForm({ pix_key: props.pixKey ?? '' });
             <section>
                 <h2 class="mb-3 font-semibold">Repasses</h2>
                 <div v-if="!payouts.length" class="rounded-xl border border-dashed px-6 py-10 text-center text-muted-foreground">
-                    Nenhum repasse solicitado. Peça o repasse na aba Caixa de cada evento, {{ releaseDays }} dias após o fim do evento.
+                    Nenhum repasse solicitado. Peça o repasse na aba Caixa de cada evento, a qualquer momento.
                 </div>
                 <div v-else class="divide-y rounded-xl border bg-card">
                     <div v-for="p in payouts" :key="p.id" class="flex items-center justify-between gap-3 p-4 text-sm">
@@ -73,8 +73,8 @@ const form = useForm({ pix_key: props.pixKey ?? '' });
                 <div class="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
                     <p v-if="split" class="text-ok">Split automático ativo: sua parte das vendas cai direto na sua conta Asaas.</p>
                     <p v-else>
-                        Sem split automático: o Tô Dentro recebe as vendas e repassa sua parte via Pix, {{ releaseDays }} dias após o fim de cada
-                        evento.
+                        Sem split automático: o Tô Dentro recebe as vendas e você saca a sua parte via Pix quando quiser. Só fica retido o valor de
+                        pedidos ainda no prazo de desistência do cliente ({{ refundDays }} dias após a compra, até a véspera do evento).
                     </p>
                 </div>
             </aside>
