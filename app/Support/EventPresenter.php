@@ -66,7 +66,8 @@ final class EventPresenter
         if ($when === 'semana') {
             $q->where('starts_at', '<=', $today->addDays(7)->endOfDay());
         } elseif ($when === 'fds') {
-            $friday = $today->startOfWeek()->addDays(4);
+            // semana fixa de segunda a domingo (com locale pt-BR o Carbon começaria no domingo)
+            $friday = $today->startOfWeek(CarbonImmutable::MONDAY)->addDays(4);
             $q->whereBetween('starts_at', [$friday->startOfDay(), $friday->addDays(2)->endOfDay()]);
         }
 

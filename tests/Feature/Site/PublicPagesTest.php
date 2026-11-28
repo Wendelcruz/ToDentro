@@ -31,14 +31,21 @@ class PublicPagesTest extends TestCase
 
     public function test_weekend_filter(): void
     {
-        $friday = now()->startOfWeek()->addDays(4)->setTime(22, 0);
-        if ($friday->copy()->addDays(2)->endOfDay()->isPast()) {
-            $this->markTestSkipped('fim de semana já passou');
-        }
-        Event::factory()->create(['title' => 'No fds', 'starts_at' => $friday->copy()->addDay(), 'ends_at' => $friday->copy()->addDay()->addHours(5)]);
-        Event::factory()->create(['title' => 'Daqui a um mês', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addHours(5)]);
+        // datas fixas: o teste não pode depender do dia em que roda
+        // todos terminam depois do domingo 09h para continuarem na lista em qualquer um dos "agora"
+        $mk = fn (string $title, string $start) => Event::factory()->create([
+            'title' => $title, 'starts_at' => $start, 'ends_at' => '2027-03-09 23:00:00',
+        ]);
+        $mk('Quinta', '2027-03-04 22:00:00');
+        $mk('Sexta', '2027-03-05 22:00:00');
+        $mk('Domingo', '2027-03-07 18:00:00');
+        $mk('Segunda', '2027-03-08 20:00:00');
 
-        $this->get('/?quando=fds')->assertInertia(fn (Assert $p) => $p->has('events', 1)->where('events.0.title', 'No fds'));
+        foreach (['2027-03-03 12:00:00' /* quarta */, '2027-03-06 10:00:00' /* sábado */, '2027-03-07 09:00:00' /* domingo */] as $now) {
+            $this->travelTo($now);
+            $this->get('/?quando=fds')->assertInertia(fn (Assert $p) => $p
+                ->has('events', 2)->where('events.0.title', 'Sexta')->where('events.1.title', 'Domingo'));
+        }
     }
 
     public function test_general_event_shows_address_before_purchase(): void
