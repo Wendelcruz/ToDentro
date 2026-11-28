@@ -6,6 +6,7 @@ use App\Models\FeeInvoice;
 use App\Models\Order;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -74,13 +75,23 @@ final class InfinitePayGateway implements ManualRefunds, PaymentGateway
         return $platform && ! empty($this->cfg['api_key']) ? $req->withHeaders(['X-Api-Key' => $this->cfg['api_key']]) : $req;
     }
 
+    /**
+     * A API da InfinitePay responde 400 a qualquer caractere fora do ASCII (testado em 28/11/2026),
+     * então descrição e nome vão sem acento ("Tô Dentro" -> "To Dentro", "Conceição" -> "Conceicao").
+     */
+    public static function ascii(?string $text): ?string
+    {
+        return $text === null ? null : trim(preg_replace('/[^\x20-\x7E]/', '', Str::ascii($text)));
+    }
+
     /** @param array<string, mixed> $customer */
     private function link(string $handle, bool $platform, string $nsu, int $cents, string $description, string $redirect, array $customer): string
     {
+        $customer['name'] = self::ascii($customer['name'] ?? null);
         $body = [
             'handle' => $handle,
             'order_nsu' => $nsu,
-            'items' => [['quantity' => 1, 'price' => $cents, 'description' => $description]],
+            'items' => [['quantity' => 1, 'price' => $cents, 'description' => self::ascii($description)]],
             'redirect_url' => $redirect,
             'webhook_url' => route('webhook.infinitepay', ['token' => (string) $this->cfg['webhook_token']]),
             'customer' => array_filter($customer),

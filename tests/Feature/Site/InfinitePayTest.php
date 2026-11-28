@@ -71,6 +71,21 @@ class InfinitePayTest extends TestCase
         });
     }
 
+    public function test_texts_sent_to_infinitepay_have_no_accents(): void
+    {
+        $this->fakeApi();
+        $buyer = User::factory()->create(['name' => 'José da Conceição']);
+        $type = TicketType::factory()->create(['event_id' => Event::factory()->create(['title' => 'Forró na Praça'])]);
+        $this->actingAs($buyer)->post(route('orders.store', $type->event_id), ['accept_terms' => true, 'ticket_type_id' => $type->id]);
+
+        Http::assertSent(function (HttpRequest $r) {
+            return $r->url() === self::API.'/links'
+                && $r['customer']['name'] === 'Jose da Conceicao'
+                && str_contains($r['items'][0]['description'], 'Forro na Praca')
+                && ! preg_match('/[^\x20-\x7E]/', $r->body());
+        });
+    }
+
     public function test_prive_invoice_does_not_name_the_event(): void
     {
         $this->fakeApi();
