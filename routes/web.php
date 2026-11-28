@@ -8,6 +8,12 @@ Route::post('webhook/asaas', AsaasWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('webhook.asaas');
 
+if (config('todentro.prelaunch')) {
+    Route::get('/', fn () => Inertia::render('ComingSoon'))->name('home');
+
+    return;
+}
+
 Route::get('/', function () {
     return Inertia::render('Welcome');
 })->name('home');

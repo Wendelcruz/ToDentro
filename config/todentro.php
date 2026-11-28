@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // Pré-lançamento: mostra só a página "em breve" e desliga login/cadastro públicos
+    'prelaunch' => (bool) env('TODENTRO_PRELAUNCH', false),
+
     // Taxa da plataforma por ingresso
     'fee' => [
         'percent' => (float) env('TODENTRO_FEE_PERCENT', 10.0),   // % sobre o preço
