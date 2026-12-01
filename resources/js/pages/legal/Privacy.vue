@@ -25,6 +25,13 @@ import { Head } from '@inertiajs/vue3';
                 <li>Processar pagamentos e reembolsos com a instituição de pagamento parceira.</li>
             </ul>
 
+            <h2>Produtores interessados</h2>
+            <p>
+                Quem preenche o formulário da página "Para produtores" nos informa nome, e-mail, WhatsApp, Instagram, cidade e tipo de evento, e
+                autoriza que o Tô Dentro entre em contato sobre a plataforma. Também guardamos de qual anúncio ou link a pessoa veio. Esses dados não
+                são vendidos nem compartilhados. Para sair da lista, basta pedir pelo e-mail de contato abaixo.
+            </p>
+
             <h2>Discrição</h2>
             <p>
                 Seu perfil não é público. Outros usuários não veem que você comprou ou entrou em um evento. Na portaria, a equipe vê apenas seu nome e

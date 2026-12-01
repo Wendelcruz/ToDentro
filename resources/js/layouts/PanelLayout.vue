@@ -14,6 +14,7 @@ const tabs = computed(() => {
         t.push(
             { label: 'Visão geral', href: route('admin.dashboard'), active: route().current('admin.dashboard') },
             { label: 'Usuários', href: route('admin.users'), active: route().current('admin.users') },
+            { label: 'Contatos', href: route('admin.leads'), active: route().current('admin.leads') },
             { label: 'Cidades', href: route('admin.cities'), active: route().current('admin.cities') },
             { label: 'Repasses', href: route('admin.payouts'), active: route().current('admin.payouts') },
             { label: 'Estornos', href: route('admin.refunds'), active: route().current('admin.refunds') },

@@ -65,6 +65,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('cidades/{city}/alternar', [Admin\CityController::class, 'toggle'])->name('cities.toggle');
     Route::post('cidades/{city}/regioes', [Admin\CityController::class, 'addRegion'])->name('regions.store');
     Route::delete('regioes/{region}', [Admin\CityController::class, 'removeRegion'])->name('regions.destroy');
+    Route::get('contatos', [Admin\LeadController::class, 'index'])->name('leads');
+    Route::get('contatos/exportar', [Admin\LeadController::class, 'csv'])->name('leads.csv');
+    Route::patch('contatos/{lead}', [Admin\LeadController::class, 'update'])->name('leads.update');
+    Route::delete('contatos/{lead}', [Admin\LeadController::class, 'destroy'])->name('leads.destroy');
     Route::get('faturas', [Admin\FeeInvoiceController::class, 'index'])->name('fees');
     Route::post('faturas/{invoice}', [Admin\FeeInvoiceController::class, 'update'])->name('fees.update');
     Route::get('estornos', [Admin\RefundController::class, 'index'])->name('refunds');

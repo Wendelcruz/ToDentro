@@ -18,6 +18,9 @@ const links = computed(() => {
         items.push({ label: 'Portaria', href: route('checkin.index'), active: route().current('checkin.*') });
         return items;
     }
+    if (!role || role === 'participant') {
+        items.push({ label: 'Para produtores', href: route('producers'), active: route().current('producers') });
+    }
     if (role === 'producer' || role === 'admin') {
         items.push({
             label: role === 'admin' ? 'Admin' : 'Painel',
@@ -137,7 +140,8 @@ const links = computed(() => {
         <footer class="border-t py-8 text-sm text-muted-foreground">
             <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 md:flex-row md:items-center md:justify-between">
                 <span>© {{ new Date().getFullYear() }} Tô Dentro · Eventos pelo Brasil</span>
-                <div class="flex gap-4">
+                <div class="flex flex-wrap gap-4">
+                    <Link :href="route('producers')" class="hover:text-foreground">Venda seus ingressos</Link>
                     <Link :href="route('legal.terms')" class="hover:text-foreground">Termos de uso</Link>
                     <Link :href="route('legal.privacy')" class="hover:text-foreground">Privacidade</Link>
                     <Link v-if="user" :href="route('support.index')" class="hover:text-foreground">Suporte</Link>

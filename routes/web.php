@@ -8,6 +8,7 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InfinitePayWebhookController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ProducerLeadController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TestPaymentController;
@@ -39,6 +40,9 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('evento/{ref}', [EventController::class, 'show'])->name('events.show');
 Route::get('termos', fn () => Inertia::render('legal/Terms'))->name('legal.terms');
 Route::get('privacidade', fn () => Inertia::render('legal/Privacy'))->name('legal.privacy');
+Route::get('para-produtores', [ProducerLeadController::class, 'show'])->name('producers');
+Route::post('para-produtores', [ProducerLeadController::class, 'store'])
+    ->middleware('throttle:5,1')->name('producers.lead');
 
 /* ---------- convite +18 (aberto: guarda o convite e leva à ativação) ---------- */
 

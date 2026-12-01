@@ -48,6 +48,20 @@ final class Br
         return '***.'.substr($cpf, 3, 3).'.'.substr($cpf, 6, 3).'-**';
     }
 
+    /** "31998765432" -> "(31) 99876-5432" */
+    public static function maskPhone(?string $v): string
+    {
+        $d = self::digits($v);
+        if (strlen($d) === 11) {
+            return '('.substr($d, 0, 2).') '.substr($d, 2, 5).'-'.substr($d, 7);
+        }
+        if (strlen($d) === 10) {
+            return '('.substr($d, 0, 2).') '.substr($d, 2, 4).'-'.substr($d, 6);
+        }
+
+        return $d;
+    }
+
     public static function money(int $cents): string
     {
         return 'R$ '.number_format($cents / 100, 2, ',', '.');

@@ -14,7 +14,7 @@ class SitemapController extends Controller
     {
         $xml = Cache::remember('sitemap.xml', now()->addHour(), function () {
             $upcoming = Event::query()->published()->area(false)->where('ends_at', '>', now());
-            $urls = [[route('home'), now()]];
+            $urls = [[route('home'), now()], [route('producers'), null]];
             City::query()->whereIn('id', (clone $upcoming)->select('city_id'))->get(['id', 'name', 'state', 'slug'])
                 ->each(function (City $c) use (&$urls) {
                     $urls[] = [$c->url(), now()];
