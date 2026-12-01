@@ -157,7 +157,7 @@ class OrderController extends Controller
             'event' => [
                 'title' => $order->event->title,
                 'url' => $order->event->publicUrl(),
-                'starts_at' => $order->event->starts_at->toIso8601String(),
+                'starts_at' => $order->event->localIso(),
                 'adult' => $order->event->adult,
                 'group_url' => $order->status === 'paid' ? $order->event->whatsapp_group_url : null,
             ],

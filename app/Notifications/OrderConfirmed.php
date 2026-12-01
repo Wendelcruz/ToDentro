@@ -32,7 +32,7 @@ class OrderConfirmed extends Notification implements ShouldQueue
         }
 
         return $mail->subject('Seu ingresso está garantido: '.$ev->title)
-            ->line("Pagamento confirmado. Seu ingresso para {$ev->title} (".$ev->starts_at->translatedFormat('D, d M · H\hi').') já está em Meus ingressos.')
+            ->line("Pagamento confirmado. Seu ingresso para {$ev->title} (".$ev->localFormat('D, d M · H\hi').') já está em Meus ingressos.')
             ->action('Meus ingressos', route('tickets.index'))
             ->line('Apresente o QR Code na entrada.');
     }

@@ -26,7 +26,7 @@ class EventCash
 
         // parte do produtor ainda sujeita a desistência (só pedidos sem split: o split já foi para ele)
         $now = Carbon::now();
-        $eventDay = $event->starts_at->copy()->startOfDay();
+        $eventDay = $event->localDayStart();
         $cutoff = $now->copy()->subDays((int) config('todentro.refund_days'));
         $inRefundWindow = $now->lt($eventDay)
             ? $event->orders()->where('status', 'paid')->where('split', false)->where('paid_at', '>', $cutoff)

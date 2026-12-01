@@ -3,13 +3,16 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdultController;
 use App\Http\Controllers\AsaasWebhookController;
+use App\Http\Controllers\CityController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InfinitePayWebhookController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TestPaymentController;
 use App\Http\Controllers\TicketController;
+use App\Support\BrTimezones;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -92,3 +95,12 @@ Route::middleware('auth')->group(function () {
 
 require __DIR__.'/panel.php';
 require __DIR__.'/auth.php';
+
+/* ---------- cidades (todas as rotas acima têm prioridade) ---------- */
+
+Route::get('cidades/buscar', [CityController::class, 'search'])
+    ->middleware('throttle:120,1')->name('cities.search');
+Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('{uf}/{slug}', [CityController::class, 'show'])
+    ->where(['uf' => '(?i)'.implode('|', BrTimezones::STATES), 'slug' => '[a-z0-9-]+'])
+    ->name('city.show');

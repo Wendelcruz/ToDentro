@@ -1,2 +1,8 @@
 User-agent: *
-Disallow:
+Disallow: /painel
+Disallow: /privado
+Disallow: /admin
+Disallow: /produtor
+Disallow: /portaria
+
+Sitemap: https://todentroeventos.tech/sitemap.xml

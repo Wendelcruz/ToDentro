@@ -190,7 +190,7 @@ class OrderService
             return null;
         }
         $byPurchase = $order->paid_at->copy()->addDays((int) config('todentro.refund_days'));
-        $eventDay = $order->event->starts_at->copy()->startOfDay();
+        $eventDay = $order->event->localDayStart();
 
         return $byPurchase->lt($eventDay) ? $byPurchase : $eventDay;
     }

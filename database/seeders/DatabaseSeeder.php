@@ -7,10 +7,11 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    /** Dados iniciais: Belo Horizonte e suas regiões. Seguro rodar mais de uma vez. */
+    /** Dados iniciais: todos os municípios do IBGE e as regiões de BH. Seguro rodar mais de uma vez. */
     public function run(): void
     {
-        $bh = City::firstOrCreate(['name' => 'Belo Horizonte', 'state' => 'MG'], ['active' => true]);
+        $this->call(CitiesSeeder::class);
+        $bh = City::where('state', 'MG')->where('name', 'Belo Horizonte')->firstOrFail();
 
         $regions = [
             'Centro / Centro-Sul (Savassi, Lourdes, Funcionários)',

@@ -45,7 +45,7 @@ class GoogleWallet
                     'issuerName' => 'Tô Dentro',
                     'reviewStatus' => 'UNDER_REVIEW',
                     'eventName' => ['defaultValue' => ['language' => 'pt-BR', 'value' => $eventName]],
-                    'dateTime' => ['start' => $ev->starts_at->toIso8601String(), 'end' => $ev->ends_at->toIso8601String()],
+                    'dateTime' => ['start' => $ev->localIso(), 'end' => $ev->localIso('ends_at')],
                     'hexBackgroundColor' => '#0e0c12',
                 ]],
                 'eventTicketObjects' => [[

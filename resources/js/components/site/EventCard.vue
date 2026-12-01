@@ -22,7 +22,10 @@ const dm = computed(() => dayMonth(props.event.starts_at));
         <div class="space-y-1.5 p-4">
             <h3 class="line-clamp-2 font-semibold group-hover:text-primary">{{ event.title }}</h3>
             <p class="text-sm text-muted-foreground">{{ eventDate(event.starts_at) }}</p>
-            <p v-if="event.place" class="flex items-center gap-1 text-sm text-muted-foreground"><MapPin class="h-3.5 w-3.5" /> {{ event.place }}</p>
+            <p v-if="event.place || event.city" class="flex items-center gap-1 text-sm text-muted-foreground">
+                <MapPin class="h-3.5 w-3.5 shrink-0" />
+                <span class="truncate">{{ [event.place, event.city].filter(Boolean).join(' · ') }}</span>
+            </p>
             <div class="flex items-center justify-between pt-2">
                 <span class="flex gap-1">
                     <i v-for="c in event.colors" :key="c" class="h-2.5 w-2.5 rounded-full" :style="{ background: c }" />

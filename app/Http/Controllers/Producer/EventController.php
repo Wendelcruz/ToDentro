@@ -15,6 +15,7 @@ use App\Support\Br;
 use App\Support\Catalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
@@ -79,13 +80,14 @@ class EventController extends ProducerController
             ImageStore::delete($old);
         }
 
-        $changedWhenOrWhere = $event->starts_at->format('Y-m-d H:i') !== $request->date('starts_at')?->format('Y-m-d H:i')
-            || $event->address !== $data['address'];
+        $changedWhenOrWhere = $event->starts_at->format('Y-m-d H:i') !== $data['starts_at']->format('Y-m-d H:i')
+            || $event->address !== $data['address']
+            || $event->city_id !== $data['city_id'];
         $event->update($data);
 
         if ($changedWhenOrWhere && $event->orders()->where('status', 'paid')->exists()) {
             $event->announcements()->create([
-                'body' => 'Atualização do evento: '.$event->starts_at->translatedFormat('D, d/m · H\hi').' · '.$event->address,
+                'body' => 'Atualização do evento: '.$event->localFormat('D, d/m · H\hi').' · '.$event->address,
             ]);
         }
 
@@ -95,7 +97,7 @@ class EventController extends ProducerController
     public function show(Request $request, Event $event): Response
     {
         $this->authorizeEvent($request, $event);
-        $event->load(['city:id,name', 'region:id,name', 'photos', 'producer:id,name,pix_key']);
+        $event->load(['city:id,name,state,timezone', 'region:id,name', 'photos', 'producer:id,name,pix_key']);
 
         $types = $event->ticketTypes()->withCount([
             'orders as sold' => fn ($q) => $q->where('status', 'paid'),
@@ -136,8 +138,8 @@ class EventController extends ProducerController
                 'title' => $event->title,
                 'status' => $event->status,
                 'adult' => $event->adult,
-                'starts_at' => $event->starts_at->toIso8601String(),
-                'ends_at' => $event->ends_at->toIso8601String(),
+                'starts_at' => $event->localIso(),
+                'ends_at' => $event->localIso('ends_at'),
                 'past' => $event->ends_at->isPast(),
                 'city' => $event->city->name,
                 'address' => $event->address,
@@ -246,6 +248,9 @@ class EventController extends ProducerController
     /** @return array<string, mixed> */
     private function formData(?Event $event): array
     {
+        $event?->loadMissing('city');
+        $cityInfo = fn (?City $c) => $c?->only(['id', 'name', 'state', 'timezone']);
+
         return [
             'event' => $event ? [
                 'id' => $event->id,
@@ -256,8 +261,10 @@ class EventController extends ProducerController
                 'neighborhood' => $event->neighborhood,
                 'address' => $event->address,
                 'links' => $event->links,
-                'starts_at' => $event->starts_at->format('Y-m-d\TH:i'),
-                'ends_at' => $event->ends_at->format('Y-m-d\TH:i'),
+                // o formulário trabalha no horário local da cidade do evento
+                'starts_at' => $event->starts_at->copy()->setTimezone($event->tz())->format('Y-m-d\TH:i'),
+                'ends_at' => $event->ends_at->copy()->setTimezone($event->tz())->format('Y-m-d\TH:i'),
+                'city' => $cityInfo($event->city),
                 'fee_payer' => $event->fee_payer,
                 'adult' => $event->adult,
                 'min_age' => $event->min_age,
@@ -266,7 +273,8 @@ class EventController extends ProducerController
                 'cover' => $event->coverUrl(),
                 'adult_locked' => $event->ticketTypes()->exists(),
             ] : null,
-            'cities' => City::where('active', true)->orderBy('name')->get(['id', 'name', 'state']),
+            // a cidade é escolhida pela busca (todos os municípios); regiões só existem nas cidades que o admin dividiu
+            'defaultCity' => $event ? null : $cityInfo(City::find(auth()->user()->city_id)),
             'regions' => Region::orderBy('sort')->get(['id', 'city_id', 'name']),
             'ageRatings' => Catalog::AGE_RATINGS,
         ];
@@ -278,7 +286,7 @@ class EventController extends ProducerController
         $data = $request->validate([
             'title' => ['required', 'string', 'min:3', 'max:160'],
             'description' => ['nullable', 'string', 'max:10000'],
-            'city_id' => ['required', Rule::exists('cities', 'id')->where('active', true)],
+            'city_id' => ['required', 'integer', Rule::exists('cities', 'id')->where('active', true)],
             'region_id' => ['nullable', Rule::exists('regions', 'id')->where('city_id', $request->integer('city_id'))],
             'neighborhood' => ['nullable', 'string', 'max:120'],
             'address' => ['required', 'string', 'min:5', 'max:255'],
@@ -294,7 +302,8 @@ class EventController extends ProducerController
             'crs_mode' => ['nullable', Rule::in(['off', 'optional', 'required'])],
         ], [
             'ends_at.after' => 'O término precisa ser depois do início.',
-            'city_id.exists' => 'Escolha uma cidade liberada.',
+            'city_id.exists' => 'Escolha a cidade na lista.',
+            'city_id.required' => 'Escolha a cidade na lista.',
             'whatsapp_group_url.regex' => 'Cole o link de convite do grupo (começa com https://chat.whatsapp.com/).',
         ], [
             'title' => 'nome do evento', 'address' => 'endereço', 'starts_at' => 'início', 'ends_at' => 'término',
@@ -305,6 +314,7 @@ class EventController extends ProducerController
             ->map(fn ($l) => trim($l))
             ->filter(fn ($l) => preg_match('#^https?://\S+$#i', $l))
             ->take(5)->implode("\n");
+        $tz = City::whereKey((int) $data['city_id'])->value('timezone') ?: config('app.timezone');
 
         return [
             'title' => $data['title'],
@@ -314,8 +324,9 @@ class EventController extends ProducerController
             'neighborhood' => $data['neighborhood'] ?? null,
             'address' => $data['address'],
             'links' => $links ?: null,
-            'starts_at' => $request->date('starts_at'),
-            'ends_at' => $request->date('ends_at'),
+            // o produtor digita no horário local da cidade; gravamos no fuso do servidor
+            'starts_at' => Carbon::parse($data['starts_at'], $tz)->setTimezone(config('app.timezone')),
+            'ends_at' => Carbon::parse($data['ends_at'], $tz)->setTimezone(config('app.timezone')),
             'fee_payer' => $data['fee_payer'],
             'min_age' => (int) $data['min_age'],
             'whatsapp_group_url' => trim((string) ($data['whatsapp_group_url'] ?? '')) ?: null,

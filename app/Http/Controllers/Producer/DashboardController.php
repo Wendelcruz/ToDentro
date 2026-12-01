@@ -13,7 +13,7 @@ class DashboardController extends ProducerController
     public function index(Request $request): Response
     {
         $u = $request->user();
-        $events = Event::with('city:id,name')
+        $events = Event::with('city:id,name,state,timezone')
             ->where('producer_id', $u->id)
             ->withCount([
                 'tickets as sold' => fn ($q) => $q->whereHas('order', fn ($o) => $o->where('status', 'paid')),
@@ -32,7 +32,7 @@ class DashboardController extends ProducerController
             return [
                 'id' => $e->id,
                 'title' => $e->title,
-                'starts_at' => $e->starts_at->toIso8601String(),
+                'starts_at' => $e->localIso(),
                 'past' => $e->ends_at->isPast(),
                 'status' => $e->status,
                 'adult' => $e->adult,

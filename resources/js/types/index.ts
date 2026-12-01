@@ -47,6 +47,12 @@ export interface City {
     id: number;
     name: string;
     state: string;
+    timezone?: string;
+}
+
+export interface Place extends City {
+    url: string;
+    count?: number;
 }
 
 export interface EventCard {
@@ -57,6 +63,7 @@ export interface EventCard {
     starts_at: string;
     min_age: number;
     place: string;
+    city: string | null;
     colors: string[];
     min_price: number | null;
 }

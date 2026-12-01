@@ -55,13 +55,22 @@ class AdminTest extends TestCase
 
     public function test_cities_and_regions(): void
     {
-        $this->actingAs($this->admin)->post(route('admin.cities.store'), ['name' => 'Contagem', 'state' => 'mg']);
-        $city = City::firstWhere('name', 'Contagem');
-        $this->assertFalse($city->active);
-        $this->assertSame('MG', $city->state);
+        $city = City::create(['name' => 'Contagem', 'state' => 'MG']);
+        $this->assertSame('contagem', $city->slug);
 
+        $this->actingAs($this->admin)->post(route('admin.cities.toggle', $city));
+        $this->assertFalse($city->fresh()->active);
         $this->post(route('admin.cities.toggle', $city));
         $this->assertTrue($city->fresh()->active);
+
+        // fuso: só os do Brasil
+        $this->patch(route('admin.cities.update', $city), ['timezone' => 'America/Manaus']);
+        $this->assertSame('America/Manaus', $city->fresh()->timezone);
+        $this->patch(route('admin.cities.update', $city), ['timezone' => 'Europe/Lisbon'])->assertSessionHasErrors('timezone');
+
+        // busca no admin
+        $this->get(route('admin.cities', ['q' => 'contag']))->assertInertia(fn (Assert $p) => $p
+            ->component('admin/Cities')->has('cities.data', 1)->where('cities.data.0.name', 'Contagem'));
 
         $this->post(route('admin.regions.store', $city), ['name' => 'Eldorado']);
         $region = $city->regions()->firstOrFail();

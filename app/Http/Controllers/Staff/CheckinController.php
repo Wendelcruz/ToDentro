@@ -26,13 +26,13 @@ class CheckinController extends Controller
             ->where('status', 'published')
             ->where('ends_at', '>', now()->subDay())
             ->orderBy('starts_at')
-            ->get(['id', 'title', 'starts_at', 'ends_at', 'adult']);
+            ->get(['id', 'city_id', 'title', 'starts_at', 'ends_at', 'adult']);
 
         return Inertia::render('staff/Index', [
             'events' => $events->map(fn (Event $e) => [
                 'id' => $e->id,
                 'title' => $e->title,
-                'starts_at' => $e->starts_at->toIso8601String(),
+                'starts_at' => $e->localIso(),
                 'live' => $e->starts_at->copy()->subHours(3)->isPast() && $e->ends_at->isFuture(),
                 'adult' => $e->adult,
             ]),
@@ -44,7 +44,7 @@ class CheckinController extends Controller
         $this->authorizeEvent($request->user(), $event);
 
         return Inertia::render('staff/Scanner', [
-            'event' => ['id' => $event->id, 'title' => $event->title, 'starts_at' => $event->starts_at->toIso8601String()],
+            'event' => ['id' => $event->id, 'title' => $event->title, 'starts_at' => $event->localIso()],
             'stats' => $this->stats($event),
         ]);
     }

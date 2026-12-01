@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import CityPicker from '@/components/site/CityPicker.vue';
 import PanelLayout from '@/layouts/PanelLayout.vue';
 import type { City } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/vue3';
@@ -25,8 +26,9 @@ const props = defineProps<{
         adult_locked: boolean;
         whatsapp_group_url: string | null;
         crs_mode: 'off' | 'optional' | 'required';
+        city: City | null;
     } | null;
-    cities: City[];
+    defaultCity: City | null;
     regions: { id: number; city_id: number; name: string }[];
     ageRatings: Record<string, string>;
 }>();
@@ -35,7 +37,7 @@ const ev = props.event;
 const form = useForm({
     title: ev?.title ?? '',
     description: ev?.description ?? '',
-    city_id: ev?.city_id ?? props.cities[0]?.id ?? null,
+    city_id: ev?.city_id ?? props.defaultCity?.id ?? (null as number | null),
     region_id: ev?.region_id ?? (null as number | null),
     neighborhood: ev?.neighborhood ?? '',
     address: ev?.address ?? '',
@@ -48,6 +50,20 @@ const form = useForm({
     whatsapp_group_url: ev?.whatsapp_group_url ?? '',
     crs_mode: ev?.crs_mode ?? 'off',
     cover: null as File | null,
+});
+
+const city = ref<City | null>(ev?.city ?? props.defaultCity);
+// horário de Brasília x horário local: avisa quando a cidade tem outro fuso
+const tzNote = computed(() => {
+    const tz = city.value?.timezone;
+    if (!tz || tz === 'America/Sao_Paulo') return '';
+    const now = new Date();
+    const local = Number(now.toLocaleString('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }));
+    const bsb = Number(now.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo', hour: 'numeric', hourCycle: 'h23' }));
+    const diff = ((((local - bsb) % 24) + 36) % 24) - 12;
+    if (diff === 0) return '';
+    const h = Math.abs(diff);
+    return `Use o horário local de ${city.value!.name} (${h} hora${h > 1 ? 's' : ''} ${diff < 0 ? 'a menos' : 'a mais'} que Brasília).`;
 });
 
 const cityRegions = computed(() => props.regions.filter((r) => r.city_id === form.city_id));
@@ -150,6 +166,7 @@ const card = 'space-y-4 rounded-xl border bg-card p-5';
                         <InputError :message="form.errors.ends_at" />
                     </label>
                 </div>
+                <p v-if="tzNote" class="text-xs text-amber-600 dark:text-amber-400">{{ tzNote }}</p>
                 <label v-if="!form.adult" class="block text-sm">
                     Classificação indicativa
                     <select v-model.number="form.min_age" :class="input">
@@ -167,12 +184,10 @@ const card = 'space-y-4 rounded-xl border bg-card p-5';
                 <div class="grid gap-4 sm:grid-cols-2">
                     <label class="block text-sm">
                         Cidade
-                        <select v-model="form.city_id" :class="input" required>
-                            <option v-for="c in cities" :key="c.id" :value="c.id">{{ c.name }} / {{ c.state }}</option>
-                        </select>
+                        <CityPicker v-model="form.city_id" :initial="city" required :input-class="input" @select="city = $event" />
                         <InputError :message="form.errors.city_id" />
                     </label>
-                    <label class="block text-sm">
+                    <label v-if="cityRegions.length" class="block text-sm">
                         Região
                         <select v-model="form.region_id" :class="input">
                             <option :value="null">—</option>

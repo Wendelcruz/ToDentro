@@ -25,7 +25,7 @@ class TicketController extends Controller
         $unlocked = AdultArea::peek($u);
         $reserveCutoff = now()->subMinutes((int) config('todentro.reserve_minutes'));
 
-        $orders = Order::with(['event:id,title,slug,starts_at,ends_at,cover,adult,whatsapp_group_url', 'ticketType', 'tickets'])
+        $orders = Order::with(['event:id,city_id,title,slug,starts_at,ends_at,cover,adult,whatsapp_group_url', 'ticketType', 'tickets'])
             ->where('user_id', $u->id)
             ->whereIn('status', ['paid', 'pending', 'refunded'])
             ->get()
@@ -57,7 +57,7 @@ class TicketController extends Controller
                     'title' => $o->event->title,
                     'url' => $o->event->publicUrl(),
                     'cover' => $o->event->coverUrl(),
-                    'starts_at' => $o->event->starts_at->toIso8601String(),
+                    'starts_at' => $o->event->localIso(),
                     'past' => $o->event->ends_at->isPast(),
                     'adult' => $o->event->adult,
                     'group_url' => $o->status === 'paid' ? $o->event->whatsapp_group_url : null,
@@ -79,7 +79,7 @@ class TicketController extends Controller
     private function loadTicket(Request $request, string $code): Ticket|RedirectResponse
     {
         $u = $request->user();
-        $t = Ticket::with(['order:id,user_id,status', 'event', 'event.city:id,name'])->where('code', $code)->first();
+        $t = Ticket::with(['order:id,user_id,status', 'event', 'event.city:id,name,state,timezone'])->where('code', $code)->first();
         abort_unless($t && ($t->order->user_id === $u->id || $u->isAdmin()), 404);
         if ($t->event->adult && ! AdultArea::unlocked($u)) {
             $request->session()->put('adult_intended', route('tickets.show', $code, false));
@@ -138,7 +138,7 @@ class TicketController extends Controller
             ],
             'event' => [
                 'title' => $t->event->title,
-                'starts_at' => $t->event->starts_at->toIso8601String(),
+                'starts_at' => $t->event->localIso(),
                 'address' => $t->event->address,
                 'city' => $t->event->city->name,
                 'adult' => $t->event->adult,

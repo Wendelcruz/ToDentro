@@ -61,7 +61,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('usuarios', [Admin\UserController::class, 'index'])->name('users');
     Route::patch('usuarios/{user}', [Admin\UserController::class, 'update'])->name('users.update');
     Route::get('cidades', [Admin\CityController::class, 'index'])->name('cities');
-    Route::post('cidades', [Admin\CityController::class, 'store'])->name('cities.store');
+    Route::patch('cidades/{city}', [Admin\CityController::class, 'update'])->name('cities.update');
     Route::post('cidades/{city}/alternar', [Admin\CityController::class, 'toggle'])->name('cities.toggle');
     Route::post('cidades/{city}/regioes', [Admin\CityController::class, 'addRegion'])->name('regions.store');
     Route::delete('regioes/{region}', [Admin\CityController::class, 'removeRegion'])->name('regions.destroy');

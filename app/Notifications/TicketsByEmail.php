@@ -38,7 +38,7 @@ class TicketsByEmail extends Notification implements ShouldQueue
             $mail->subject('Seus ingressos: '.$ev->title)
                 ->greeting('Olá!')
                 ->line("Seguem em anexo os QR Codes dos ingressos para **{$ev->title}**.")
-                ->line($ev->starts_at->translatedFormat('l, d \d\e F \à\s H\hi').' · '.$ev->address)
+                ->line($ev->localFormat('l, d \d\e F \à\s H\hi').' · '.$ev->address)
                 ->line('Apresente um QR Code por pessoa na entrada.');
         }
         foreach ($tickets->values() as $i => $t) {

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\City;
 use App\Models\User;
 use App\Rules\Cpf;
 use App\Support\Br;
@@ -21,7 +20,6 @@ class RegisteredUserController extends Controller
     public function create(Request $request): Response
     {
         return Inertia::render('auth/Register', [
-            'cities' => City::where('active', true)->orderBy('name')->get(['id', 'name', 'state']),
             'hasInvite' => (bool) $request->session()->get('pending_invite'),
         ]);
     }

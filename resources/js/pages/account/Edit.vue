@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import CityPicker from '@/components/site/CityPicker.vue';
 import SiteLayout from '@/layouts/SiteLayout.vue';
 import { maskCpf, maskPhone } from '@/lib/format';
 import type { City, Role } from '@/types';
@@ -18,7 +19,7 @@ const props = defineProps<{
         producer_request: boolean;
         adult_access: boolean;
     };
-    cities: City[];
+    city: City | null;
 }>();
 
 const profile = useForm({
@@ -106,12 +107,10 @@ const birth = props.account.birth_date ? new Date(props.account.birth_date + 'T1
                         />
                         <InputError :message="profile.errors.phone" />
                     </label>
-                    <label v-if="cities.length" class="block text-sm">
-                        Cidade
-                        <select v-model="profile.city_id" :class="input">
-                            <option :value="null">—</option>
-                            <option v-for="c in cities" :key="c.id" :value="c.id">{{ c.name }} / {{ c.state }}</option>
-                        </select>
+                    <label class="block text-sm">
+                        Cidade <span class="text-muted-foreground">(mostramos primeiro os eventos dela)</span>
+                        <CityPicker v-model="profile.city_id" :initial="city" :input-class="input" />
+                        <InputError :message="profile.errors.city_id" />
                     </label>
                 </div>
                 <label v-if="account.role === 'participant'" class="flex items-center gap-2 text-sm">

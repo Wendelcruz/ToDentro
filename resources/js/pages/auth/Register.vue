@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import CityPicker from '@/components/site/CityPicker.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthBase from '@/layouts/AuthLayout.vue';
 import { maskCpf, maskPhone } from '@/lib/format';
-import type { City } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { LoaderCircle } from 'lucide-vue-next';
 
-const props = defineProps<{ cities: City[]; hasInvite: boolean }>();
+defineProps<{ hasInvite: boolean }>();
 
 const form = useForm({
     name: '',
@@ -18,7 +18,7 @@ const form = useForm({
     cpf: '',
     birth_date: '',
     phone: '',
-    city_id: props.cities.length === 1 ? props.cities[0].id : (null as number | null),
+    city_id: null as number | null,
     password: '',
     password_confirmation: '',
     terms: false,
@@ -72,7 +72,7 @@ const maxBirth = new Date(Date.now() - 18 * 365.25 * 864e5).toISOString().slice(
                     </div>
                 </div>
 
-                <div class="grid gap-5" :class="cities.length > 1 ? 'sm:grid-cols-2' : ''">
+                <div class="grid gap-5 sm:grid-cols-2">
                     <div class="grid gap-2">
                         <Label for="phone">Celular com DDD</Label>
                         <Input
@@ -86,12 +86,10 @@ const maxBirth = new Date(Date.now() - 18 * 365.25 * 864e5).toISOString().slice(
                         />
                         <InputError :message="form.errors.phone" />
                     </div>
-                    <div v-if="cities.length > 1" class="grid gap-2">
+                    <div class="grid gap-2">
                         <Label for="city_id">Cidade</Label>
-                        <select id="city_id" v-model="form.city_id" class="h-10 rounded-md border bg-background px-3 text-sm">
-                            <option :value="null">—</option>
-                            <option v-for="c in cities" :key="c.id" :value="c.id">{{ c.name }} / {{ c.state }}</option>
-                        </select>
+                        <CityPicker id="city_id" v-model="form.city_id" input-class="h-10 w-full rounded-md border bg-background px-3 text-sm" />
+                        <InputError :message="form.errors.city_id" />
                     </div>
                 </div>
 

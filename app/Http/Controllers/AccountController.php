@@ -35,7 +35,7 @@ class AccountController extends Controller
                 'producer_request' => $u->producer_request,
                 'adult_access' => $u->adult_access,
             ],
-            'cities' => City::where('active', true)->orderBy('name')->get(['id', 'name', 'state']),
+            'city' => $u->city_id ? City::find($u->city_id, ['id', 'name', 'state']) : null,
         ]);
     }
 

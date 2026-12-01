@@ -40,7 +40,7 @@ class AppleWallet
             'foregroundColor' => 'rgb(243, 239, 247)',
             'backgroundColor' => 'rgb(14, 12, 18)',
             'labelColor' => 'rgb(245, 196, 81)',
-            'relevantDate' => $ev->starts_at->toIso8601String(),
+            'relevantDate' => $ev->localIso(),
             'voided' => $ticket->status !== 'valid',
             'barcodes' => [['format' => 'PKBarcodeFormatQR', 'message' => $ticket->code, 'messageEncoding' => 'iso-8859-1', 'altText' => $ticket->code]],
             'eventTicket' => [
@@ -49,7 +49,7 @@ class AppleWallet
                     ['key' => 'holder', 'label' => 'TITULAR', 'value' => $ticket->holder_name],
                 ],
                 'auxiliaryFields' => [
-                    ['key' => 'date', 'label' => 'QUANDO', 'value' => $ev->starts_at->toIso8601String(), 'dateStyle' => 'PKDateStyleMedium', 'timeStyle' => 'PKDateStyleShort'],
+                    ['key' => 'date', 'label' => 'QUANDO', 'value' => $ev->localIso(), 'dateStyle' => 'PKDateStyleMedium', 'timeStyle' => 'PKDateStyleShort'],
                 ],
                 'backFields' => array_values(array_filter([
                     $ev->adult ? null : ['key' => 'event', 'label' => 'Evento', 'value' => $ev->title],

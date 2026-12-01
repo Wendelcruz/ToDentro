@@ -136,7 +136,7 @@ const links = computed(() => {
 
         <footer class="border-t py-8 text-sm text-muted-foreground">
             <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 md:flex-row md:items-center md:justify-between">
-                <span>© {{ new Date().getFullYear() }} Tô Dentro · Belo Horizonte</span>
+                <span>© {{ new Date().getFullYear() }} Tô Dentro · Eventos pelo Brasil</span>
                 <div class="flex gap-4">
                     <Link :href="route('legal.terms')" class="hover:text-foreground">Termos de uso</Link>
                     <Link :href="route('legal.privacy')" class="hover:text-foreground">Privacidade</Link>

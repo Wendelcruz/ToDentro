@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -26,6 +27,35 @@ class Event extends Model
         'whatsapp_group_url' => null,
         'crs_mode' => 'off',
     ];
+
+    /** Fuso do evento = fuso da cidade (Manaus -4, Acre -5, Noronha -2...). */
+    public function tz(): string
+    {
+        if (! array_key_exists('city_id', $this->attributes)) {
+            return config('app.timezone');
+        }
+        $this->loadMissing('city:id,name,state,timezone');
+
+        return $this->city?->timezone ?: config('app.timezone');
+    }
+
+    /** Data/hora do evento em ISO com o deslocamento da cidade (o front mostra no horário local). */
+    public function localIso(string $attr = 'starts_at'): string
+    {
+        return $this->{$attr}->copy()->setTimezone($this->tz())->toIso8601String();
+    }
+
+    /** Data/hora formatada no horário local da cidade (e-mails, avisos). */
+    public function localFormat(string $format, string $attr = 'starts_at'): string
+    {
+        return $this->{$attr}->copy()->setTimezone($this->tz())->translatedFormat($format);
+    }
+
+    /** 0h do dia do evento no horário local da cidade (devolvido no fuso do servidor). */
+    public function localDayStart(): Carbon
+    {
+        return $this->starts_at->copy()->setTimezone($this->tz())->startOfDay()->setTimezone(config('app.timezone'));
+    }
 
     /** CRS só existe na área +18. */
     public function crsMode(): string

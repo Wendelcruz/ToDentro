@@ -29,13 +29,13 @@ class DashboardController extends Controller
                 'refunds' => Order::whereNotNull('manual_refund_at')->whereNull('manual_refund_done_at')->count(),
                 'support' => SupportThread::where('status', 'open')->count(),
             ],
-            'events' => Event::with(['producer:id,name', 'city:id,name'])->latest('starts_at')->limit(50)->get()
+            'events' => Event::with(['producer:id,name', 'city:id,name,state,timezone'])->latest('starts_at')->limit(50)->get()
                 ->map(fn (Event $e) => [
                     'id' => $e->id,
                     'title' => $e->title,
                     'producer' => $e->producer->name,
                     'city' => $e->city->name,
-                    'starts_at' => $e->starts_at->toIso8601String(),
+                    'starts_at' => $e->localIso(),
                     'status' => $e->status,
                     'adult' => $e->adult,
                 ]),
