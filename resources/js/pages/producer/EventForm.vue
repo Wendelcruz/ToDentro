@@ -27,6 +27,9 @@ const props = defineProps<{
         whatsapp_group_url: string | null;
         crs_mode: 'off' | 'optional' | 'required';
         city: City | null;
+        lat: number | null;
+        lng: number | null;
+        geo_source: 'auto' | 'approx' | 'manual' | null;
     } | null;
     defaultCity: City | null;
     regions: { id: number; city_id: number; name: string }[];
@@ -50,6 +53,21 @@ const form = useForm({
     whatsapp_group_url: ev?.whatsapp_group_url ?? '',
     crs_mode: ev?.crs_mode ?? 'off',
     cover: null as File | null,
+    location: ev?.geo_source === 'manual' && ev.lat !== null ? `${ev.lat}, ${ev.lng}` : '',
+});
+
+// ponto no mapa: o que foi colado agora, senão o salvo
+const typedPoint = computed(() => {
+    const m = /(-?\d{1,2}\.\d{3,})\s*(?:,|%2C)\s*(-?\d{1,3}\.\d{3,})/i.exec(form.location);
+    return m ? { lat: Number(m[1]), lng: Number(m[2]) } : null;
+});
+const point = computed(() => typedPoint.value ?? (ev && ev.lat !== null && ev.lng !== null ? { lat: ev.lat, lng: ev.lng } : null));
+const mapEmbed = computed(() => {
+    const p = point.value;
+    if (!p) return null;
+    const d = 0.004;
+    const bbox = [p.lng - d * 1.6, p.lat - d, p.lng + d * 1.6, p.lat + d].map((n) => n.toFixed(5)).join(',');
+    return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${p.lat},${p.lng}`;
 });
 
 const city = ref<City | null>(ev?.city ?? props.defaultCity);
@@ -211,6 +229,36 @@ const card = 'space-y-4 rounded-xl border bg-card p-5';
                             : 'Área geral: o endereço aparece para todos na página do evento.'
                     }}
                 </p>
+
+                <div class="space-y-3 border-t pt-4">
+                    <h3 class="text-sm font-medium">
+                        Ponto no mapa <span class="font-normal text-muted-foreground">(rota no Maps, Waze e Uber)</span>
+                    </h3>
+                    <iframe v-if="mapEmbed" :src="mapEmbed" title="Ponto do evento" loading="lazy" class="h-56 w-full rounded-lg border bg-muted" />
+                    <p v-if="!ev" class="text-xs text-muted-foreground">
+                        Ao salvar, achamos o endereço no mapa automaticamente. Depois confira o ponto aqui em Editar.
+                    </p>
+                    <p v-else-if="!point" class="text-xs text-amber-600 dark:text-amber-400">
+                        Não achamos esse endereço no mapa. Maps e Waze ainda funcionam pelo endereço, mas o Uber precisa do ponto: cole as coordenadas
+                        abaixo.
+                    </p>
+                    <p v-else-if="ev.geo_source === 'approx' && !typedPoint" class="text-xs text-amber-600 dark:text-amber-400">
+                        Ponto aproximado: o número não está no mapa, então marcamos a rua. Confira; se estiver longe da entrada, cole as coordenadas
+                        certas abaixo.
+                    </p>
+                    <p v-else-if="ev.geo_source !== 'manual' && !typedPoint" class="text-xs text-muted-foreground">
+                        Ponto achado pelo endereço. Confira no mapa; se estiver errado, cole as coordenadas certas abaixo.
+                    </p>
+                    <label class="block text-sm">
+                        Coordenadas <span class="text-muted-foreground">(opcional)</span>
+                        <input v-model="form.location" :class="input" inputmode="decimal" placeholder="-19.93200, -43.93800" maxlength="1000" />
+                        <InputError :message="form.errors.location" />
+                    </label>
+                    <p class="text-xs text-muted-foreground">
+                        No Google Maps, toque e segure no local exato e copie os números que aparecem (ou cole o link do Google Maps que tenha os
+                        números). Deixe vazio para usar o endereço.
+                    </p>
+                </div>
             </section>
 
             <section :class="card">

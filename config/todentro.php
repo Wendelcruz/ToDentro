@@ -29,6 +29,13 @@ return [
     // Área +18: fecha sozinha após X minutos sem uso
     'adult_idle_minutes' => (int) env('TODENTRO_ADULT_IDLE_MINUTES', 30),
 
+    // Endereço → ponto no mapa (OpenStreetMap/Nominatim, sem chave; máx. 1 consulta/s pela política de uso)
+    'geocoding' => [
+        'enabled' => (bool) env('GEOCODING_ENABLED', true),
+        'url' => env('GEOCODING_URL', 'https://nominatim.openstreetmap.org/search'),
+        'user_agent' => env('GEOCODING_USER_AGENT'), // padrão: nome do app + APP_URL
+    ],
+
     // Carteira digital: os botões só aparecem quando as credenciais existem
     'wallet' => [
         'apple' => [

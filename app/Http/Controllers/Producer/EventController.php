@@ -13,6 +13,7 @@ use App\Services\ImageStore;
 use App\Services\OrderService;
 use App\Support\Br;
 use App\Support\Catalog;
+use App\Support\Geocoder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -48,6 +49,7 @@ class EventController extends ProducerController
         $data['cover'] = $this->saveCover($request);
 
         $event = Event::create($data);
+        $this->applyLocation($request, $event, true);
 
         return to_route('producer.events.show', [$event, 'aba' => 'ingressos'])
             ->with('success', 'Evento criado como rascunho. Agora cadastre os ingressos e publique.');
@@ -83,7 +85,10 @@ class EventController extends ProducerController
         $changedWhenOrWhere = $event->starts_at->format('Y-m-d H:i') !== $data['starts_at']->format('Y-m-d H:i')
             || $event->address !== $data['address']
             || $event->city_id !== $data['city_id'];
+        $placeChanged = $event->address !== $data['address'] || $event->city_id !== $data['city_id']
+            || (string) $event->neighborhood !== (string) $data['neighborhood'];
         $event->update($data);
+        $this->applyLocation($request, $event, $placeChanged);
 
         if ($changedWhenOrWhere && $event->orders()->where('status', 'paid')->exists()) {
             $event->announcements()->create([
@@ -143,6 +148,8 @@ class EventController extends ProducerController
                 'past' => $event->ends_at->isPast(),
                 'city' => $event->city->name,
                 'address' => $event->address,
+                'has_point' => $event->hasPoint(),
+                'geo_source' => $event->geo_source,
                 'cover' => $event->coverUrl(),
                 'public_url' => $event->publicUrl(),
                 'fee_payer' => $event->fee_payer,
@@ -272,6 +279,9 @@ class EventController extends ProducerController
                 'crs_mode' => $event->crs_mode,
                 'cover' => $event->coverUrl(),
                 'adult_locked' => $event->ticketTypes()->exists(),
+                'lat' => $event->lat,
+                'lng' => $event->lng,
+                'geo_source' => $event->geo_source,
             ] : null,
             // a cidade é escolhida pela busca (todos os municípios); regiões só existem nas cidades que o admin dividiu
             'defaultCity' => $event ? null : $cityInfo(City::find(auth()->user()->city_id)),
@@ -300,6 +310,12 @@ class EventController extends ProducerController
             // só links de convite do WhatsApp
             'whatsapp_group_url' => ['nullable', 'string', 'max:255', 'regex:#^https://chat\.whatsapp\.com/[A-Za-z0-9]+/?(\?\S*)?$#'],
             'crs_mode' => ['nullable', Rule::in(['off', 'optional', 'required'])],
+            // ponto no mapa marcado à mão: "lat, lng" ou link do Google Maps com as coordenadas
+            'location' => ['nullable', 'string', 'max:1000', function (string $attr, mixed $v, \Closure $fail) {
+                if (trim((string) $v) !== '' && ! Geocoder::parse((string) $v)) {
+                    $fail('Não entendemos esse ponto. Cole as coordenadas, por exemplo: -19.9320, -43.9380.');
+                }
+            }],
         ], [
             'ends_at.after' => 'O término precisa ser depois do início.',
             'city_id.exists' => 'Escolha a cidade na lista.',
@@ -332,6 +348,24 @@ class EventController extends ProducerController
             'whatsapp_group_url' => trim((string) ($data['whatsapp_group_url'] ?? '')) ?: null,
             'crs_mode' => $data['crs_mode'] ?? 'off',
         ];
+    }
+
+    /**
+     * Ponto no mapa: o que o produtor colou vale; campo vazio = achar pelo endereço
+     * (quando o local mudou, quando ainda não há ponto ou quando ele limpou o ponto manual).
+     */
+    private function applyLocation(Request $request, Event $event, bool $placeChanged): void
+    {
+        $manual = Geocoder::parse((string) $request->input('location'));
+        if ($manual) {
+            $event->forceFill(['lat' => $manual[0], 'lng' => $manual[1], 'geo_source' => 'manual'])->saveQuietly();
+
+            return;
+        }
+        if ($event->geo_source === 'manual' || $placeChanged || ! $event->hasPoint()) {
+            $event->forceFill(['geo_source' => null])->saveQuietly();
+            Geocoder::locate($event);
+        }
     }
 
     private function saveCover(Request $request): ?string

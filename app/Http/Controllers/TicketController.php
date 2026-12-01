@@ -142,6 +142,7 @@ class TicketController extends Controller
                 'address' => $t->event->address,
                 'city' => $t->event->city->name,
                 'adult' => $t->event->adult,
+                'directions' => $t->event->directions(),
             ],
         ]);
     }

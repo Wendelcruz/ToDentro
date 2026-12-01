@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import Directions from '@/components/site/Directions.vue';
 import { dateTime, eventDate, textOn } from '@/lib/format';
+import type { Directions as DirectionsLinks } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
 import { ArrowLeft } from 'lucide-vue-next';
 import QRCode from 'qrcode';
@@ -7,7 +9,7 @@ import { onMounted, ref } from 'vue';
 
 const props = defineProps<{
     ticket: { code: string; label: string; color: string; holder_name: string; status: string; checked_in_at: string | null; order_id: number };
-    event: { title: string; starts_at: string; address: string; city: string; adult: boolean };
+    event: { title: string; starts_at: string; address: string; city: string; adult: boolean; directions: DirectionsLinks };
     wallet: { apple: boolean; google: boolean };
 }>();
 
@@ -56,6 +58,9 @@ onMounted(async () => {
                         <p class="text-lg font-semibold">{{ event.title }}</p>
                         <p class="text-sm text-muted-foreground">{{ eventDate(event.starts_at) }}</p>
                         <p class="mt-2 text-sm">{{ event.address }} · {{ event.city }}</p>
+                        <div class="mt-3">
+                            <Directions :directions="event.directions" :map="false" compact />
+                        </div>
                         <p class="mt-3 text-xs uppercase tracking-wider text-muted-foreground">Titular</p>
                         <p class="font-medium">{{ ticket.holder_name }}</p>
                     </div>

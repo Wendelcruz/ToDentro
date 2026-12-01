@@ -91,9 +91,8 @@ class EventController extends Controller
                 'city' => $ev->city->name,
                 'place' => $place,
                 'address' => $showAddress ? $ev->address : null,
-                'map_url' => $showAddress
-                    ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($ev->address.', '.$ev->city->name)
-                    : null,
+                // rotas (Maps, Waze, Uber) seguem a mesma regra do endereço
+                'directions' => $showAddress ? $ev->directions() : null,
                 'url' => $ev->publicUrl(),
                 'crs_mode' => $ev->crsMode(),
                 // o link do grupo só vai para quem comprou (ou para o dono)

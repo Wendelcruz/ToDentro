@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
 import AgeBadge from '@/components/site/AgeBadge.vue';
+import Directions from '@/components/site/Directions.vue';
 import SiteLayout from '@/layouts/SiteLayout.vue';
 import { dateTime, eventDate, maskCpf, money, priceLabel, sameDay, time } from '@/lib/format';
-import type { SharedData } from '@/types';
+import type { Directions as DirectionsLinks, SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { CalendarDays, ExternalLink, LoaderCircle, MapPin, MessageCircle, Ticket, User } from 'lucide-vue-next';
 import { computed } from 'vue';
@@ -38,7 +39,7 @@ const props = defineProps<{
         city: string;
         place: string;
         address: string | null;
-        map_url: string | null;
+        directions: DirectionsLinks | null;
         url: string;
         crs_mode: 'off' | 'optional' | 'required';
         has_group: boolean;
@@ -119,14 +120,7 @@ const prettyLink = (l: string) => l.replace(/^https?:\/\/(www\.)?/, '');
                                 <p class="text-xs uppercase tracking-wider text-muted-foreground">Onde</p>
                                 <template v-if="event.address">
                                     <p class="font-medium">{{ event.address }}</p>
-                                    <a
-                                        :href="event.map_url!"
-                                        target="_blank"
-                                        rel="noopener"
-                                        class="mt-1 inline-flex items-center gap-1 text-sm text-primary hover:underline"
-                                    >
-                                        Abrir no mapa <ExternalLink class="h-3 w-3" />
-                                    </a>
+                                    <p class="text-sm text-muted-foreground">{{ event.place ? `${event.place} · ` : '' }}{{ event.city }}</p>
                                 </template>
                                 <template v-else>
                                     <p class="font-medium">{{ event.place ? `${event.place} · ` : '' }}{{ event.city }}</p>
@@ -147,6 +141,10 @@ const prettyLink = (l: string) => l.replace(/^https?:\/\/(www\.)?/, '');
                                 <p class="text-xs uppercase tracking-wider text-muted-foreground">Quando</p>
                                 <p class="font-medium">{{ eventDate(event.starts_at) }} até {{ endLabel }}</p>
                             </div>
+                        </div>
+                        <div v-if="event.directions" class="border-t pt-4 sm:col-span-2">
+                            <p class="mb-3 text-xs uppercase tracking-wider text-muted-foreground">Como chegar</p>
+                            <Directions :directions="event.directions" />
                         </div>
                     </section>
 

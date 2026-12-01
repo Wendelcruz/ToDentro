@@ -26,7 +26,65 @@ class Event extends Model
     protected $attributes = [
         'whatsapp_group_url' => null,
         'crs_mode' => 'off',
+        'lat' => null,
+        'lng' => null,
+        'geo_source' => null,
     ];
+
+    /** Endereço completo para mapas e apps: "Rua X, 10, Savassi, Belo Horizonte - MG, Brasil". */
+    public function fullAddress(): string
+    {
+        $this->loadMissing('city:id,name,state,timezone');
+        $parts = [trim((string) $this->address)];
+        $n = trim((string) $this->neighborhood);
+        if ($n !== '' && ! Str::contains(Str::lower($this->address), Str::lower($n))) {
+            $parts[] = $n;
+        }
+        if ($this->city) {
+            $parts[] = $this->city->name.' - '.$this->city->state;
+        }
+        $parts[] = 'Brasil';
+
+        return implode(', ', array_filter($parts));
+    }
+
+    public function hasPoint(): bool
+    {
+        return $this->lat !== null && $this->lng !== null;
+    }
+
+    /**
+     * Links de rota: Google Maps, Waze e Uber (destino já preenchido).
+     * Maps e Waze acham bem pelo endereço; o Uber precisa das coordenadas.
+     * Ponto marcado à mão pelo produtor vale para todos.
+     *
+     * @return array{maps: string, waze: string, uber: string, lat: ?float, lng: ?float, address: string}
+     */
+    public function directions(): array
+    {
+        $address = $this->fullAddress();
+        $point = $this->hasPoint() ? $this->lat.','.$this->lng : null;
+        $byPoint = $point && $this->geo_source === 'manual';
+
+        $uber = 'https://m.uber.com/ul/?action=setPickup&pickup=my_location';
+        if ($point) {
+            $uber .= '&dropoff[latitude]='.$this->lat.'&dropoff[longitude]='.$this->lng;
+        }
+        // evento +18: discrição, o nome do evento não vai para o app de corrida
+        $uber .= '&dropoff[nickname]='.rawurlencode($this->adult ? 'Destino' : Str::limit($this->title, 60, ''))
+            .'&dropoff[formatted_address]='.rawurlencode($address);
+
+        return [
+            'maps' => 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='.rawurlencode($byPoint ? $point : $address),
+            'waze' => $byPoint
+                ? 'https://waze.com/ul?ll='.rawurlencode($point).'&navigate=yes'
+                : 'https://waze.com/ul?q='.rawurlencode($address).'&navigate=yes',
+            'uber' => $uber,
+            'lat' => $this->lat,
+            'lng' => $this->lng,
+            'address' => $address,
+        ];
+    }
 
     /** Fuso do evento = fuso da cidade (Manaus -4, Acre -5, Noronha -2...). */
     public function tz(): string
@@ -71,6 +129,8 @@ class Event extends Model
             'address_hidden' => 'boolean',
             'adult' => 'boolean',
             'min_age' => 'integer',
+            'lat' => 'float',
+            'lng' => 'float',
         ];
     }
 

@@ -34,6 +34,8 @@ const props = defineProps<{
         past: boolean;
         city: string;
         address: string;
+        has_point: boolean;
+        geo_source: 'auto' | 'approx' | 'manual' | null;
         cover: string;
         public_url: string;
         fee_payer: string;
@@ -229,6 +231,18 @@ const input = 'mt-1 h-10 w-full rounded-md border bg-background px-3';
                     Ocultar
                 </button>
             </div>
+        </div>
+
+        <div
+            v-if="(!event.has_point || event.geo_source === 'approx') && !cancelled && !event.past"
+            class="mb-6 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300"
+        >
+            {{
+                event.has_point
+                    ? 'O ponto no mapa é aproximado (achamos a rua, não o número). Confira para o Uber levar o cliente à porta certa.'
+                    : 'Não achamos o endereço no mapa, então o botão do Uber pode abrir sem o destino.'
+            }}
+            <Link :href="route('producer.events.edit', event.id)" class="font-medium underline">Marque o ponto em Editar</Link>.
         </div>
 
         <nav class="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4">

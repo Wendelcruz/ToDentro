@@ -50,6 +50,15 @@ export interface City {
     timezone?: string;
 }
 
+export interface Directions {
+    maps: string;
+    waze: string;
+    uber: string;
+    lat: number | null;
+    lng: number | null;
+    address: string;
+}
+
 export interface Place extends City {
     url: string;
     count?: number;
